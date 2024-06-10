@@ -3,6 +3,9 @@ require('dotenv').config();
 const express = require('express');
 const app = express();
 const db = require('./models');
+const bodyParser = require('body-parser');
+app.use(bodyParser.json());
+
 
 
 app.get("/", (req, res) => {
@@ -19,3 +22,6 @@ db.sequelize.sync({ alter: true })
     .catch((err) => {
         console.log(err);
     })
+
+const userRouter = require('./routes/user');
+app.use('/user', userRouter);
