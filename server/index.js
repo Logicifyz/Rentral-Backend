@@ -1,27 +1,32 @@
 require('dotenv').config();
 
 const express = require('express');
-const app = express();
-const db = require('./models');
 const bodyParser = require('body-parser');
+const { sequelize } = require('./models'); // Ensure the import path is correct
+const itemRoutes = require('./routes/items');
+const userRouter = require('./routes/user'); // Assuming you have a userRouter file
+
+const app = express();
+
 app.use(bodyParser.json());
-
-
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (req, res) => {
     res.send("Home Page");
 });
 
-db.sequelize.sync({ alter: true })
-    .then(() => {
-        let port = process.env.APP_PORT;
-        app.listen(port, () => {
-            console.log(`Sever running on http://localhost:${port}`);
-        });
-    })
-    .catch((err) => {
-        console.log(err);
-    })
-
-const userRouter = require('./routes/user');
+app.use('/items', itemRoutes);
 app.use('/user', userRouter);
+
+const port = process.env.APP_PORT || 3000; // Provide a default port
+
+sequelize.sync({ alter: true })
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  })
+  .catch(err => {
+    console.error('Unable to connect to the database:', err);
+  });
