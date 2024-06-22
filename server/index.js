@@ -1,16 +1,12 @@
-require('dotenv').config();
-
 const express = require('express');
+const bodyParser = require('body-parser');
+require('dotenv').config(); 
+
 const app = express();
 const db = require('./models');
-const bodyParser = require('body-parser');
+
+
 app.use(bodyParser.json());
-
-
-
-app.get("/", (req, res) => {
-    res.send("Home Page");
-});
 
 db.sequelize.sync({ alter: true })
     .then(() => {
@@ -25,3 +21,6 @@ db.sequelize.sync({ alter: true })
 
 const userRouter = require('./routes/user');
 app.use('/user', userRouter);
+
+const userProfileRouter = require('./routes/userprofile');
+app.use('/userprofile', userProfileRouter);

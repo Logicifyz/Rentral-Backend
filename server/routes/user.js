@@ -3,6 +3,13 @@ const { User } = require('../models');
 const express = require('express');
 const router = express.Router();
 const Joi = require('joi');
+const jwt = require('jsonwebtoken');
+const { validateToken } = require('../middlewares/auth');
+const { UserDetails } = require('../models');
+const { sequelize } = require('../models');
+
+
+
 
 const registrationSchema = Joi.object({
     email: Joi.string().email().required().messages({
@@ -17,20 +24,90 @@ const registrationSchema = Joi.object({
     }),
     password: Joi.string().min(8).required().messages({
         'string.empty': 'Password is required.',
-        'string.min': 'Password must be at least 6 characters long.'
+        'string.min': 'Password must be at least 8 characters long.'
+    }),
+    birthdate: Joi.date().required().messages({
+        'date.base': 'Birthdate must be a valid date.',
+        'any.required': 'Birthdate is required.'
+    }),
+    gender: Joi.string().valid('male', 'female', 'other').required().messages({
+        'any.only': 'Gender must be one of [male, female, other].',
+        'any.required': 'Gender is required.'
+    }),
+    community: Joi.string().max(50).required().messages({
+        'string.empty': 'Community is required.',
+        'string.max': 'Community must be at most 50 characters long.'
+    }),
+    phoneNumber: Joi.string().max(15).required().messages({
+        'string.empty': 'Phone number is required.',
+        'string.max': 'Phone number must be at most 15 characters long.'
+    }),
+    firstName: Joi.string().max(50).required().messages({
+        'string.empty': 'First name is required.',
+        'string.max': 'First name must be at most 50 characters long.'
+    }),
+    lastName: Joi.string().max(50).required().messages({
+        'string.empty': 'Last name is required.',
+        'string.max': 'Last name must be at most 50 characters long.'
+    }),
+    bio: Joi.string().optional().messages({
+        'string.base': 'Bio must be a string.'
     }),
 });
 
+router.post('/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        const user = await User.findOne({
+            where: { email }
+        });
+        if (!user) {
+            res.status(401).json({ message: 'Invalid email or password' });
+            return;
+        }
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+        if (!isPasswordValid) {
+            res.status(401).json({ message: 'Invalid email or password' });
+            return;
+        }
+
+        let user_info = {
+            id: user.id,
+            email: user.email,
+            username: user.username
+        }
+        const token = jwt.sign(
+            { id: user.id, email: user.email, username: user.username },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        res.status(200).json({
+            token: token,
+            message: 'Login successful',
+            user: user_info
+        });
+
+    } catch (error) {
+        res.status(500).json({ message: (error.message) });
+    }
+});
+
+
+
 router.post('/register', async (req, res) => {
+    const transaction = await sequelize.transaction();
     try {
         // Validate request data against the schema
         const data = await registrationSchema.validateAsync(req.body, { abortEarly: false });
 
         // Destructure the validated data
-        const { email, username, password } = data;
-        
+        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio } = data;
+
         let user = await User.findOne({
-            where: { email: data.email }
+            where: { email },
+            transaction
         });
         if (user) {
             res.status(400).json({ message: "Email already exists." });
@@ -40,18 +117,55 @@ router.post('/register', async (req, res) => {
         // Hash the password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Combine hashed password with other user data
-        const newUser = await User.create({ email, username, password: hashedPassword });
+        // Create new user
+        const newUser = await User.create({ email, username, password: hashedPassword }, { transaction });
+
+        // Create associated user details
+        await UserDetails.create({
+            user_id: newUser.id,
+            email,
+            birthdate,
+            gender,
+            community,
+            phoneNumber,
+            firstName,
+            lastName,
+            bio
+        }, { transaction });
+
+        // Commit the transaction
+        await transaction.commit();
 
         // Respond with success message
         res.status(201).json({
             message: `User with email ${newUser.email} registered successfully.`,
         });
     } catch (error) {
-        // Handle validation errors
-        const errorMessages = error.details.map(detail => detail.message);
-        res.status(400).json({ message: 'Validation error', errors: errorMessages });
+        // Rollback the transaction in case of an error
+        await transaction.rollback();
+
+        if (error.isJoi) {
+            // Handle validation errors
+            const errorMessages = error.details.map(detail => detail.message);
+            res.status(400).json({ message: 'Validation error', errors: errorMessages });
+        } else {
+            // Handle other errors
+            res.status(500).json({ message: (error.message) });
+        }
     }
 });
 
+router.get("/auth", validateToken, (req, res) => {
+    let userInfo = {
+        id: req.user.id,
+        email: req.user.email,
+        name: req.user.username
+    };
+    res.json({
+        user: userInfo
+    });
+});
+
+
 module.exports = router;
+

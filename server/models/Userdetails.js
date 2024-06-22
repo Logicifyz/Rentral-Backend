@@ -1,0 +1,41 @@
+module.exports = (sequelize, DataTypes) => {
+    const UserDetails = sequelize.define("UserDetails", {
+        email: {
+            type: DataTypes.STRING(50),
+            allowNull: false,
+        },
+        birthdate: {
+            type: DataTypes.DATEONLY,
+            allowNull: false,
+        },
+        gender: {
+            type: DataTypes.STRING(10),
+            allowNull: false,
+        },
+        community: {
+            type: DataTypes.STRING(50),
+            allowNull: false,
+        },
+        phoneNumber: {
+            type: DataTypes.STRING(15),
+            allowNull: false,
+        },
+        firstName: {
+            type: DataTypes.STRING(50),
+            allowNull: false,
+        },
+        lastName: {
+            type: DataTypes.STRING(50),
+            allowNull: false,
+        },
+        bio: {
+            type: DataTypes.TEXT,
+            allowNull: true,
+        },
+    }, {
+        tableName: 'UserDetails',
+        timestamps: true,
+    });
+
+    return UserDetails;
+};
