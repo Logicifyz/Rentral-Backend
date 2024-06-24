@@ -1,26 +1,32 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-require('dotenv').config(); 
+const cors = require('cors');
+require('dotenv').config();
 
 const app = express();
 const db = require('./models');
 
-
+// Middleware
 app.use(bodyParser.json());
 
-db.sequelize.sync({ alter: true })
-    .then(() => {
-        let port = process.env.APP_PORT;
-        app.listen(port, () => {
-            console.log(`Sever running on http://localhost:${port}`);
-        });
-    })
-    .catch((err) => {
-        console.log(err);
-    })
+// Enable CORS for all origins
+app.use(cors());
 
+// Sync Database
+db.sequelize.sync({ alter: true })
+  .then(() => {
+    const port = process.env.APP_PORT || 3000;
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Unable to connect to the database:', err);
+  });
+
+// Routes
 const userRouter = require('./routes/user');
-app.use('/user', userRouter);
+app.use('/api', userRouter);
 
 const userProfileRouter = require('./routes/userprofile');
-app.use('/userprofile', userProfileRouter);
+app.use('/api', userProfileRouter);
