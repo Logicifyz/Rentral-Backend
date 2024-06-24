@@ -45,4 +45,72 @@ router.post('/add', async (req, res) => {
     }
 });
 
+router.get('/all', async (req, res) => {
+    try {
+        const reviews = await Review.findAll();
+        res.status(200).json(reviews);
+    } catch (error) {
+        res.status(500).json({ message: 'Internal server error' });
+    }
+}
+
+);
+
+router.get('/get/:id', async (req, res) => {
+    try {
+        const review = await Review.findByPk(req.params.id);
+        if (review) {
+            res.status(200).json(review);
+        } else {
+            res.status(404).json({ message: 'Review not found' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: 'Internal server error' });
+    }
+}
+);
+
+router.put('/update/:id', async (req, res) => {
+    try {
+        // Validate request data against the schema
+        const data = await reviewSchema.validateAsync(req.body, { abortEarly: false });
+
+        // Destructure the validated data
+        const { username, stars, description } = data;
+
+        // Combine data with user id
+        const review = await Review.findByPk(req.params.id);
+        if (review) {
+            review.username = username;
+            review.stars = stars;
+            review.description = description;
+            await review.save();
+            res.status(200).json({ message: 'Review updated successfully' });
+        } else {
+            res.status(404).json({ message: 'Review not found' });
+        }
+    } catch (error) {
+        // Handle validation errors
+        const errorMessages = error.details.map(detail => detail.message);
+        res.status(400).json({ message: 'Validation error', errors: errorMessages });
+    }
+}
+);
+
+router.delete('/delete/:id', async (req, res) => {
+    try {
+        const review = await Review.findByPk(req.params.id);
+        if (review) {
+            await review.destroy();
+            res.status(200).json({ message: 'Review deleted successfully' });
+        } else {
+            res.status(404).json({ message: 'Review not found' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: 'Internal server error' });
+    }
+}
+);
+
+
 module.exports = router;
