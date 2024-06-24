@@ -1,0 +1,38 @@
+module.exports = (sequelize, DataTypes) => {
+    const Message = sequelize.define("Message", {
+        content: {
+            type: DataTypes.TEXT,
+            allowNull: false
+        },
+        sender_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: 'Users',
+                key: 'id'
+            }
+        },
+        receiver_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: 'Users',
+                key: 'id'
+            }
+        },
+        status: {
+            type: DataTypes.ENUM('sent', 'delivered', 'read'),
+            defaultValue: 'sent'
+        }
+    }, {
+        tableName: 'Messages',
+        timestamps: true,
+    });
+
+    Message.associate = (models) => {
+        Message.belongsTo(models.User, { as: 'sender', foreignKey: 'sender_id' });
+        Message.belongsTo(models.User, { as: 'receiver', foreignKey: 'receiver_id' });
+    };
+
+    return Message;
+};

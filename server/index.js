@@ -5,8 +5,16 @@ require('dotenv').config();
 const app = express();
 const db = require('./models');
 
-
 app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+const userRoutes = require('./routes/user');
+const messageRoutes = require('./routes/message');
+
+app.use('/api/users', userRoutes);
+app.use('/api/messages', messageRoutes);
+
+
 
 db.sequelize.sync({ alter: true })
     .then(() => {

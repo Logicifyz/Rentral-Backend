@@ -15,5 +15,10 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         tableName: 'Users'
     });
+
+    User.associate = (models) => {
+        User.hasMany(models.Message, { foreignKey: 'sender_id' });
+    };
+    
     return User;
 }

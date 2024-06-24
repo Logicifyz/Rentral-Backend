@@ -1,7 +1,6 @@
 const { verify } = require('jsonwebtoken');
 require('dotenv').config();
 
-JWT_SECRET = process.env.JWT_SECRET;
 const validateToken = (req, res, next) => {
     try {
         const accessToken = req.header("Authorization").split(" ")[1];
@@ -9,12 +8,11 @@ const validateToken = (req, res, next) => {
             return res.sendStatus(401);
         }
         const payload = verify(accessToken, process.env.JWT_SECRET);
-        console.log(payload);
-        req.user = payload;
-        return next();
-    }
-    catch (err) {
+        req.user = payload; // Store user information in the request object
+        next();
+    } catch (err) {
         return res.sendStatus(401);
     }
-}
+};
+
 module.exports = { validateToken };
