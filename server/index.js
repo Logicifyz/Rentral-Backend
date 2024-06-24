@@ -25,3 +25,6 @@ db.sequelize.sync({ alter: true })
 
 const userRouter = require('./routes/user');
 app.use('/user', userRouter);
+
+const reviewRouter = require('./routes/review');
+app.use('/review', reviewRouter);
