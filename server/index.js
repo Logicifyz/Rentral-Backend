@@ -1,9 +1,12 @@
 require("dotenv").config();
 
 const express = require("express");
+const cors = require("cors");
 const app = express();
 const db = require("./models");
 const bodyParser = require("body-parser");
+
+app.use(cors()); // Add this line to enable CORS
 app.use(bodyParser.json());
 
 app.get("/", (req, res) => {
@@ -22,7 +25,7 @@ db.sequelize
   .then(() => {
     let port = process.env.APP_PORT;
     app.listen(port, () => {
-      console.log(`Sever running on http://localhost:${port}`);
+      console.log(`Server running on http://localhost:${port}`);
     });
   })
   .catch((err) => {
