@@ -1,13 +1,13 @@
-require('dotenv').config();
-
+const cors = require('cors');
 const express = require('express');
 const bodyParser = require('body-parser');
-const { sequelize } = require('./models'); // Ensure the import path is correct
+const { sequelize } = require('./models'); // Adjust the import path as necessary
 const itemRoutes = require('./routes/items');
 const userRouter = require('./routes/user'); // Assuming you have a userRouter file
 
 const app = express();
 
+app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -19,7 +19,7 @@ app.get("/", (req, res) => {
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 
-const port = process.env.APP_PORT || 3000; // Provide a default port
+const port = process.env.APP_PORT || 3001; // Provide a default port
 
 sequelize.sync({ alter: true })
   .then(() => {
