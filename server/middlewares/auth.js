@@ -8,7 +8,7 @@ const validateToken = (req, res, next) => {
             return res.sendStatus(401);
         }
         const payload = verify(accessToken, process.env.JWT_SECRET);
-        req.user = payload; // Store user information in the request object
+        req.user = payload; 
         next();
     } catch (err) {
         return res.sendStatus(401);

@@ -1,34 +1,31 @@
 const express = require('express');
 const bodyParser = require('body-parser');
-require('dotenv').config(); 
+const cors = require('cors');
+require('dotenv').config();
 
 const app = express();
 const db = require('./models');
 
 app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
 
-const userRoutes = require('./routes/user');
-const messageRoutes = require('./routes/message');
+// Enable CORS for all origins
+app.use(cors());
 
-app.use('/api/users', userRoutes);
-app.use('/api/messages', messageRoutes);
-
-
-
+// Sync Database
 db.sequelize.sync({ alter: true })
-    .then(() => {
-        let port = process.env.APP_PORT;
-        app.listen(port, () => {
-            console.log(`Sever running on http://localhost:${port}`);
-        });
-    })
-    .catch((err) => {
-        console.log(err);
-    })
+  .then(() => {
+    const port = process.env.APP_PORT || 3000;
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Unable to connect to the database:', err);
+  });
 
+// Routes
 const userRouter = require('./routes/user');
-app.use('/user', userRouter);
+app.use('/api', userRouter);
 
-const reviewRouter = require('./routes/review');
-app.use('/review', reviewRouter);
+const userProfileRouter = require('./routes/userprofile');
+app.use('/api', userProfileRouter);

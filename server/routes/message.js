@@ -118,6 +118,30 @@ router.get('/:id', validateToken, async (req, res) => {
     }
 });
 
+router.get('/conversation/:receiverId', validateToken, async (req, res) => {
+    const { receiverId } = req.params;
+
+    try {
+        const messages = await Message.findAll({
+            where: {
+                [Op.or]: [
+                    { sender_id: req.user.id, receiver_id: receiverId },
+                    { sender_id: receiverId, receiver_id: req.user.id }
+                ]
+            },
+            include: [
+                { model: User, as: 'sender', attributes: ['id', 'username'] },
+                { model: User, as: 'receiver', attributes: ['id', 'username'] }
+            ],
+            order: [['createdAt', 'ASC']]
+        });
+
+        res.json(messages);
+    } catch (error) {
+        console.error('Error retrieving conversation:', error);
+        res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message });
+    }
+});
 
 
 module.exports = router;
