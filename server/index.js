@@ -1,30 +1,37 @@
+const express = require('express');
+const cors = require('cors');
 require('dotenv').config();
 
-const express = require('express');
 const app = express();
-const db = require('./models');
-const bodyParser = require('body-parser');
-app.use(bodyParser.json());
+app.use(express.json());
 
+// Enable CORS
+app.use(cors({
+    origin: "http://localhost:3000",
+    credentials: true
+}));
 
-
+// Simple Route
 app.get("/", (req, res) => {
-    res.send("Home Page");
+    res.send("Welcome to the learning space.");
 });
 
+// Routes
+const productRoute = require('./routes/product');
+app.use("/product", productRoute);
+const userRoute = require('./routes/user');
+app.use("/user", userRoute);
+const reviewRoute = require('./routes/review');
+app.use("/review", reviewRoute);
+
+const db = require('./models');
 db.sequelize.sync({ alter: true })
     .then(() => {
         let port = process.env.APP_PORT;
         app.listen(port, () => {
-            console.log(`Sever running on http://localhost:${port}`);
+            console.log(`⚡ Sever running on http://localhost:${port}`);
         });
     })
     .catch((err) => {
         console.log(err);
-    })
-
-const userRouter = require('./routes/user');
-app.use('/user', userRouter);
-
-const reviewRouter = require('./routes/review');
-app.use('/review', reviewRouter);
+    });
