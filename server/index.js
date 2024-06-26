@@ -1,5 +1,6 @@
 const cors = require('cors');
 const express = require('express');
+const path = require('path'); // Import the path module
 const bodyParser = require('body-parser');
 const { sequelize } = require('./models'); // Adjust the import path as necessary
 const itemRoutes = require('./routes/items');
@@ -11,6 +12,8 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 
 app.get("/", (req, res) => {
     res.send("Home Page");

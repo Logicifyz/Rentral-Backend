@@ -1,8 +1,12 @@
 const express = require('express');
 const { Item } = require('../models');
+const multer = require('multer');
 const router = express.Router();
 
-// GET all items (item gallery)
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+
+// GET all items
 router.get('/', async (req, res) => {
   try {
     const items = await Item.findAll();
@@ -13,37 +17,25 @@ router.get('/', async (req, res) => {
 });
 
 // POST a new item
-router.post('/', async (req, res) => {
+router.post('/', upload.single('image'), async (req, res) => {
   try {
-    const { name, description, price, imageUrl } = req.body;
-    const newItem = await Item.create({ name, description, price, imageUrl });
+    const { name, description, price } = req.body;
+    const image = req.file ? req.file.buffer : null; // Get the image buffer from multer
+    const newItem = await Item.create({ name, description, price, image });
     res.status(201).json(newItem);
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 });
 
-// GET a single item by ID
-router.get('/:id', async (req, res) => {
-  try {
-    const item = await Item.findByPk(req.params.id);
-    if (item) {
-      res.json(item);
-    } else {
-      res.status(404).json({ message: 'Item not found' });
-    }
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
 // PATCH (update) an item by ID
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', upload.single('image'), async (req, res) => {
   try {
-    const { name, description, price, imageUrl } = req.body;
+    const { name, description, price } = req.body;
+    const image = req.file ? req.file.buffer : null; // Get the image buffer from multer
     const item = await Item.findByPk(req.params.id);
     if (item) {
-      await item.update({ name, description, price, imageUrl });
+      await item.update({ name, description, price, image });
       res.json(item);
     } else {
       res.status(404).json({ message: 'Item not found' });

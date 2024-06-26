@@ -1,5 +1,10 @@
+const { allow } = require("joi");
+
 module.exports = (sequelize, DataTypes) => {
   const Item = sequelize.define('Item', {
+    listing_id: {
+      type: DataTypes.STRING
+    },
     name: {
       type: DataTypes.STRING,
       allowNull: false
@@ -12,16 +17,11 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false
     },
-    imageUrl: {
-      type: DataTypes.STRING,
-      allowNull: false
+    image: {
+      type: DataTypes.BLOB('long'), // Use BLOB to store image data
+      allowNull: true
     }
   }, {});
-
-  // You can define associations here if needed
-  // Item.associate = function(models) {
-  //   // associations can be defined here
-  // };
 
   return Item;
 };
