@@ -15,7 +15,24 @@ module.exports = (sequelize, DataTypes) => {
         role: {
             type: DataTypes.STRING(10),
             allowNull: false
-        }
+        },
+        verified: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false
+        },
+        verificationCode: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
+        verificationCodeSentAt: {
+            type: DataTypes.DATE,
+            allowNull: true
+        },
+        resetVerificationCode: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
     }, {
         tableName: 'Users'
     });

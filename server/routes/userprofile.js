@@ -9,33 +9,45 @@ const { userDetails } = require('../models');
 
 // Define schema for updating profile
 const updateProfileSchema = Joi.object({
-    username: Joi.string().alphanum().min(3).max(30).optional(),
-    email: Joi.string().email().optional().messages({
-        'string.email': 'Email must be a valid email address.'
-    }),
-        
-    birthdate: Joi.date().optional().messages({
-        'date.base': 'Birthdate must be a valid date.',
-    }),
-    gender: Joi.string().valid('male', 'female', 'other').optional().messages({
-        'any.only': 'Gender must be one of [male, female, other].',
-    }),
-    community: Joi.string().max(50).optional().messages({
-        'string.max': 'Community must be at most 50 characters long.'
-    }),
-    phoneNumber: Joi.string().max(15).optional().messages({
-        'string.max': 'Phone number must be at most 15 characters long.'
-    }),
-    firstName: Joi.string().max(50).optional().messages({
-        'string.max': 'First name must be at most 50 characters long.'
-    }),
-    lastName: Joi.string().max(50).optional().messages({
-        'string.max': 'Last name must be at most 50 characters long.'
-    }),
-    bio: Joi.string().optional().messages({
-        'string.base': 'Bio must be a string.'
-    }),
-});
+        email: Joi.string().email().required().messages({
+            'string.empty': 'Email is required.',
+            'string.email': 'Email must be a valid email address.'
+        }),
+        username: Joi.string().alphanum().min(3).max(30).required().messages({
+            'string.empty': 'Username is required.',
+            'string.alphanum': 'Username must only contain alpha-numeric characters.',
+            'string.min': 'Username must be at least 3 characters long.',
+            'string.max': 'Username must be at most 30 characters long.'
+        }),
+        birthdate: Joi.date().required().messages({
+            'date.base': 'Birthdate must be a valid date.',
+            'any.required': 'Birthdate is required.'
+        }),
+        gender: Joi.string().valid('male', 'female', 'other').required().messages({
+            'any.only': 'Gender must be one of [male, female, other].',
+            'any.required': 'Gender is required.'
+        }),
+        community: Joi.string().max(50).required().messages({
+            'string.empty': 'Community is required.',
+            'string.max': 'Community must be at most 50 characters long.'
+        }),
+        phoneNumber: Joi.string().max(15).required().min(8).messages({
+            'string.empty': 'Phone number is required.',
+            'string.max': 'Phone number must be at most 15 characters long.',
+            'string.min': 'Phone number must be at least 8 characters long.'
+        }),
+        firstName: Joi.string().max(50).required().messages({
+            'string.empty': 'First name is required.',
+            'string.max': 'First name must be at most 50 characters long.'
+        }),
+        lastName: Joi.string().max(50).required().messages({
+            'string.empty': 'Last name is required.',
+            'string.max': 'Last name must be at most 50 characters long.'
+        }),
+        bio: Joi.string().allow("",null).optional().messages({
+            'string.base': 'Bio must be a string.'
+        }),
+    });
 
 router.get('/profile', validateToken, async (req, res) => {
     try {

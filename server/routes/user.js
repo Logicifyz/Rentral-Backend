@@ -5,11 +5,9 @@ const router = express.Router();
 const Joi = require('joi');
 const jwt = require('jsonwebtoken');
 const { validateToken } = require('../middlewares/auth');
+const { sendVerificationEmail } = require('../middlewares/emailservice');
 const { UserDetails } = require('../models');
 const { sequelize } = require('../models');
-
-
-
 
 const registrationSchema = Joi.object({
     email: Joi.string().email().required().messages({
@@ -76,8 +74,16 @@ router.post('/login', async (req, res) => {
             id: user.id,
             email: user.email,
             username: user.username,
-            role: user.role
+            role: user.role,
+            verified: user.verified
         }
+
+        if (!user.verified) {
+            await sendVerificationEmail(user);
+            console.log('User verification status:', user.verified);            
+        }
+
+
         const token = jwt.sign(
             { id: user.id, email: user.email, username: user.username, role: user.role},
             process.env.JWT_SECRET,
@@ -94,8 +100,6 @@ router.post('/login', async (req, res) => {
         res.status(500).json({ message: (error.message) });
     }
 });
-
-
 
 router.post('/register', async (req, res) => {
     const transaction = await sequelize.transaction();
@@ -119,7 +123,7 @@ router.post('/register', async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // Create new user
-        const newUser = await User.create({ email, username, password: hashedPassword, role: "user"}, { transaction });
+        const newUser = await User.create({ email, username, password: hashedPassword, role: "user", verified: false }, { transaction });
 
         // Create associated user details
         await UserDetails.create({
@@ -175,6 +179,4 @@ router.get("/auth", validateToken, (req, res) => {
     });
 });
 
-
 module.exports = router;
-

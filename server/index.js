@@ -30,3 +30,9 @@ app.use('/api', userRouter);
 
 const userProfileRouter = require('./routes/userprofile');
 app.use('/api', userProfileRouter);
+
+const verificationRouter = require('./routes/verification');
+app.use('/api', verificationRouter);
+
+const passwordResetRouter = require('./routes/passwordreset');
+app.use('/api', passwordResetRouter);
