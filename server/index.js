@@ -1,97 +1,125 @@
 const express = require('express');
-const mysql = require('mysql2');
+const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
-const bodyParser = require('body-parser');
 const cors = require('cors');
+const jwt = require('jsonwebtoken'); // Add this line
 
 const app = express();
-const port = 3000;
+const port = 3001;
+const JWT_SECRET = 'your-secret-key'; // Replace with a secure secret key
 
 // Middleware
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(cors());
 
 // MySQL connection
-const connection = mysql.createConnection({
+const dbConfig = {
   host: 'localhost',
   user: 'Rentral_DBADMIN',
   password: 'Rentral_DBADMIN',
   database: 'rentral'
-});
+};
 
-connection.connect((err) => {
-  if (err) {
-    console.error('Error connecting to the database: ' + err.stack);
-    return;
+let dbConnection;
+
+async function initializeDatabase() {
+  try {
+    dbConnection = await mysql.createConnection(dbConfig);
+    console.log('Connected to database.');
+
+    const createUsersTable = `
+      CREATE TABLE IF NOT EXISTS users (
+        user_id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(255) NOT NULL UNIQUE,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `;
+
+    await dbConnection.execute(createUsersTable);
+    console.log('Users table created or already exists.');
+  } catch (err) {
+    console.error('Error initializing database:', err);
+    process.exit(1);
   }
-  console.log('Connected to database.');
-});
+}
 
-// Register route
+initializeDatabase();
+
+// Middleware to verify JWT token
+const verifyToken = (req, res, next) => {
+  const token = req.headers['authorization']?.split(' ')[1];
+  if (!token) return res.status(403).json({ error: 'No token provided' });
+
+  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    if (err) return res.status(401).json({ error: 'Invalid token' });
+    req.userId = decoded.id;
+    next();
+  });
+};
+
 app.post('/register', async (req, res) => {
   const { username, email, password } = req.body;
+  
+  if (!username || !email || !password) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
 
-  // Check if user already exists
-  const checkUserQuery = 'SELECT * FROM users WHERE username = ? OR email = ?';
-  connection.query(checkUserQuery, [username, email], async (err, results) => {
-    if (err) {
-      res.status(500).json({ error: 'Error checking user existence' });
-      return;
-    }
-
-    if (results.length > 0) {
-      res.status(400).json({ error: 'Username or email already exists' });
-      return;
-    }
-
-    // Hash the password
+  try {
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Insert new user
-    const insertUserQuery = 'INSERT INTO users (username, email, password) VALUES (?, ?, ?)';
-    connection.query(insertUserQuery, [username, email, hashedPassword], (err, result) => {
-      if (err) {
-        res.status(500).json({ error: 'Error registering user' });
-        return;
-      }
-      res.status(201).json({ message: 'User registered successfully', userId: result.insertId });
-    });
-  });
+    const [result] = await dbConnection.execute(
+      'INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
+      [username, email, hashedPassword]
+    );
+    const token = jwt.sign({ id: result.insertId }, JWT_SECRET, { expiresIn: '1h' });
+    res.status(201).json({ message: 'User registered successfully', userId: result.insertId, token });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      res.status(400).json({ error: 'Username or email already exists' });
+    } else {
+      console.error('Registration error:', err);
+      res.status(500).json({ error: 'Error registering user' });
+    }
+  }
 });
 
-// Login route
-app.post('/login', (req, res) => {
-  const { username, password } = req.body;
+app.post('/login', async (req, res) => {
+  const { login, password } = req.body;
 
-  // Find user by username
-  const findUserQuery = 'SELECT * FROM users WHERE username = ?';
-  connection.query(findUserQuery, [username], async (err, results) => {
-    if (err) {
-      res.status(500).json({ error: 'Error finding user' });
-      return;
+  if (!login || !password) {
+    return res.status(400).json({ error: 'Missing login or password' });
+  }
+
+  try {
+    const [users] = await dbConnection.execute(
+      'SELECT * FROM users WHERE username = ? OR email = ?',
+      [login, login]
+    );
+
+    if (users.length === 0) {
+      return res.status(401).json({ error: 'Invalid login credentials' });
     }
 
-    if (results.length === 0) {
-      res.status(401).json({ error: 'Invalid username or password' });
-      return;
-    }
-
-    const user = results[0];
-
-    // Compare passwords
+    const user = users[0];
     const passwordMatch = await bcrypt.compare(password, user.password);
 
     if (!passwordMatch) {
-      res.status(401).json({ error: 'Invalid username or password' });
-      return;
+      return res.status(401).json({ error: 'Invalid login credentials' });
     }
 
-    // Password is correct, send success response
-    res.status(200).json({ message: 'Login successful', userId: user.user_id });
-  });
+    const token = jwt.sign({ id: user.user_id }, JWT_SECRET, { expiresIn: '1h' });
+    res.status(200).json({ message: 'Login successful', userId: user.user_id, token });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Error during login' });
+  }
+});
+
+app.get('/user/auth', verifyToken, (req, res) => {
+  res.status(200).json({ message: 'Authenticated successfully', userId: req.userId });
 });
 
 app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+  console.log(`Server running on http://localhost:${port}`);
 });
