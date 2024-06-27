@@ -75,10 +75,11 @@ router.post('/login', async (req, res) => {
         let user_info = {
             id: user.id,
             email: user.email,
-            username: user.username
+            username: user.username,
+            role: user.role
         }
         const token = jwt.sign(
-            { id: user.id, email: user.email, username: user.username },
+            { id: user.id, email: user.email, username: user.username, role: user.role},
             process.env.JWT_SECRET,
             { expiresIn: '1h' }
         );
@@ -103,7 +104,7 @@ router.post('/register', async (req, res) => {
         const data = await registrationSchema.validateAsync(req.body, { abortEarly: false });
 
         // Destructure the validated data
-        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio } = data;
+        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio} = data;
 
         let user = await User.findOne({
             where: { email },
@@ -118,7 +119,7 @@ router.post('/register', async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // Create new user
-        const newUser = await User.create({ email, username, password: hashedPassword }, { transaction });
+        const newUser = await User.create({ email, username, password: hashedPassword, role: "user"}, { transaction });
 
         // Create associated user details
         await UserDetails.create({
@@ -130,15 +131,22 @@ router.post('/register', async (req, res) => {
             phoneNumber,
             firstName,
             lastName,
-            bio
+            bio,
         }, { transaction });
-
+        
         // Commit the transaction
         await transaction.commit();
 
+        const userInfo = {
+            id: newUser.id,
+            email: newUser.email,
+            username: newUser.username,
+            role: newUser.role
+        };  
         // Respond with success message
         res.status(201).json({
             message: `User with email ${newUser.email} registered successfully.`,
+            user: {userInfo}
         });
     } catch (error) {
         // Rollback the transaction in case of an error
@@ -159,7 +167,8 @@ router.get("/auth", validateToken, (req, res) => {
     let userInfo = {
         id: req.user.id,
         email: req.user.email,
-        name: req.user.username
+        name: req.user.username,
+        role: req.user.role
     };
     res.json({
         user: userInfo

@@ -9,6 +9,11 @@ const { userDetails } = require('../models');
 
 // Define schema for updating profile
 const updateProfileSchema = Joi.object({
+    username: Joi.string().alphanum().min(3).max(30).optional(),
+    email: Joi.string().email().optional().messages({
+        'string.email': 'Email must be a valid email address.'
+    }),
+        
     birthdate: Joi.date().optional().messages({
         'date.base': 'Birthdate must be a valid date.',
     }),
@@ -71,7 +76,8 @@ router.put('/profile', validateToken, async (req, res) => {
             // Handle validation errors
             const errorMessages = error.details.map(detail => detail.message);
             res.status(400).json({ message: 'Validation error', errors: errorMessages });
-        } else {
+        } 
+        else {
             res.status(500).json({ message: error.message });
         }
     }

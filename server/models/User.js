@@ -12,6 +12,10 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING(100),
             allowNull: false
         },
+        role: {
+            type: DataTypes.STRING(10),
+            allowNull: false
+        }
     }, {
         tableName: 'Users'
     });
