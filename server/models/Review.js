@@ -5,14 +5,6 @@ module.exports = (sequelize, DataTypes) => {
             primaryKey: true,
             autoIncrement: true
         },
-        renter_username: {
-            type: DataTypes.STRING(50),
-            allowNull: false
-        },
-        rentee_username: {
-            type: DataTypes.STRING(50),
-            allowNull: false
-        },
         stars: {
             type: DataTypes.INTEGER,
             allowNull: false

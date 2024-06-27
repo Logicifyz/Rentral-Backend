@@ -23,34 +23,62 @@ const registrationSchema = Joi.object({
 
 router.post('/register', async (req, res) => {
     try {
-        // Validate request data against the schema
-        const data = await registrationSchema.validateAsync(req.body, { abortEarly: false });
+        // Validate the request body against the registration schema
+        const { error } = registrationSchema.validate(req.body);
+        if (error) {
+            return res.status(400).json({ error: error.details[0].message });
+        }
 
-        // Destructure the validated data
-        const { email, username, password } = data;
-        
-        let user = await User.findOne({
-            where: { email: data.email }
+        // Check if the email or username already exists in the database
+        const existingUser = await User.findOne({
+            $or: [{ email: req.body.email }, { username: req.body.username }],
         });
-        if (user) {
-            res.status(400).json({ message: "Email already exists." });
-            return;
+        if (existingUser) {
+            return res.status(409).json({ error: 'Email or username already exists.' });
         }
 
         // Hash the password
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await bcrypt.hash(req.body.password, 10);
 
-        // Combine hashed password with other user data
-        const newUser = await User.create({ email, username, password: hashedPassword });
-
-        // Respond with success message
-        res.status(201).json({
-            message: `User with email ${newUser.email} registered successfully.`,
+        // Create a new user
+        const newUser = new User({
+            email: req.body.email,
+            username: req.body.username,
+            password: hashedPassword,
         });
+
+        // Save the new user to the database
+        await newUser.save();
+
+        // Return a success response
+        return res.status(201).json({ message: 'User registered successfully.' });
     } catch (error) {
-        // Handle validation errors
-        const errorMessages = error.details.map(detail => detail.message);
-        res.status(400).json({ message: 'Validation error', errors: errorMessages });
+        // Handle any errors that occur during registration
+        console.error('Error during registration:', error);
+        return res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+router.post('/login', async (req, res) => {
+    try {
+        // Find the user by email
+        const user = await User.findOne({ email: req.body.email });
+        if (!user) {
+            return res.status(401).json({ error: 'Invalid email or password.' });
+        }
+
+        // Compare the provided password with the stored password
+        const passwordMatch = await bcrypt.compare(req.body.password, user.password);
+        if (!passwordMatch) {
+            return res.status(401).json({ error: 'Invalid email or password.' });
+        }
+
+        // Return a success response
+        return res.status(200).json({ message: 'User logged in successfully.' });
+    } catch (error) {
+        // Handle any errors that occur during login
+        console.error('Error during login:', error);
+        return res.status(500).json({ error: 'Internal server error.' });
     }
 });
 
