@@ -2,10 +2,10 @@ const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
 const cors = require('cors');
-const jwt = require('jsonwebtoken'); // Add this line
+const jwt = require('jsonwebtoken'); // Import JWT
 
 const app = express();
-const port = 3001;
+const port = 3000;
 const JWT_SECRET = 'your-secret-key'; // Replace with a secure secret key
 
 // Middleware
@@ -85,40 +85,111 @@ app.post('/register', async (req, res) => {
 });
 
 app.post('/login', async (req, res) => {
-  const { login, password } = req.body;
-
-  if (!login || !password) {
-    return res.status(400).json({ error: 'Missing login or password' });
+  const { usernameOrEmail, password } = req.body;
+  if (!usernameOrEmail || !password) {
+    return res.status(400).json({ error: 'Missing required fields' });
   }
 
   try {
-    const [users] = await dbConnection.execute(
+    const [user] = await dbConnection.execute(
       'SELECT * FROM users WHERE username = ? OR email = ?',
-      [login, login]
+      [usernameOrEmail, usernameOrEmail]
     );
-
-    if (users.length === 0) {
-      return res.status(401).json({ error: 'Invalid login credentials' });
+    if (user.length === 0) {
+      return res.status(401).json({ error: 'Invalid username or email' });
     }
 
-    const user = users[0];
-    const passwordMatch = await bcrypt.compare(password, user.password);
-
+    const passwordMatch = await bcrypt.compare(password, user[0].password);
     if (!passwordMatch) {
-      return res.status(401).json({ error: 'Invalid login credentials' });
+      return res.status(401).json({ error: 'Invalid password' });
     }
 
-    const token = jwt.sign({ id: user.user_id }, JWT_SECRET, { expiresIn: '1h' });
-    res.status(200).json({ message: 'Login successful', userId: user.user_id, token });
+    const token = jwt.sign({ id: user[0].user_id }, JWT_SECRET, { expiresIn: '1h' });
+    res.status(200).json({ message: 'User logged in successfully', userId: user[0].user_id, token });
   } catch (err) {
     console.error('Login error:', err);
-    res.status(500).json({ error: 'Error during login' });
+    res.status(500).json({ error: 'Error logging in' });
+  }
+});
+
+// Reviews endpoints
+app.get('/reviews', async (req, res) => {
+  const [reviews] = await dbConnection.execute('SELECT * FROM reviews');
+  res.status(200).json(reviews);
+});
+
+app.get('/reviews/:id', async (req, res) => {
+  const [review] = await dbConnection.execute('SELECT * FROM reviews WHERE review_id = ?', [req.params.id]);
+  if (review.length === 0) {
+    return res.status(404).json({ error: 'Review not found' });
+  }
+  res.status(200).json(review[0]);
+});
+
+app.post('/reviews', verifyToken, async (req, res) => {
+  const { title, content } = req.body;
+  if (!title || !content) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  try {
+    const [result] = await dbConnection.execute(
+      'INSERT INTO reviews (title, content) VALUES (?, ?)',
+      [title, content]
+    );
+    res.status(201).json({ message: 'Review created successfully', reviewId: result.insertId });
+  } catch (err) {
+    console.error('Error creating review:', err);
+    res.status(500).json({ error: 'Error creating review' });
+  }
+});
+
+app.put('/reviews/:id', verifyToken, async (req, res) => {
+  const { title, content } = req.body;
+  if (!title || !content) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  try {
+    const [result] = await dbConnection.execute(
+      'UPDATE reviews SET title = ?, content = ? WHERE review_id = ?',
+      [title, content, req.params.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Review not found' });
+    }
+    res.status(200).json({ message: 'Review updated successfully' });
+  } catch (err) {
+    console.error('Error updating review:', err);
+    res.status(500).json({ error: 'Error updating review' });
+  }
+});
+
+app.delete('/reviews/:id', verifyToken, async (req, res) => {
+  try {
+    const [result] = await dbConnection.execute('DELETE FROM reviews WHERE review_id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Review not found' });
+    }
+    res.status(200).json({ message: 'Review deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting review:', err);
+    res.status(500).json({ error: 'Error deleting review' });
   }
 });
 
 app.get('/user/auth', verifyToken, (req, res) => {
   res.status(200).json({ message: 'Authenticated successfully', userId: req.userId });
 });
+
+const userRouter = require('./routes/user');
+app.use('/user', userRouter);
+
+const productRouter = require('./routes/product');
+app.use('/product', productRouter);
+
+const reviewRouter = require('./routes/review');
+app.use('/review', reviewRouter);
 
 app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);
