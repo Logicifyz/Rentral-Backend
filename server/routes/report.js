@@ -5,11 +5,14 @@ const { Report } = require('../models');
 // Create a report
 router.post('/', async (req, res) => {
     try {
-        const { listingId, userId, reason } = req.body;
+        const { listingId, userId, reason, description } = req.body;
         const newReport = await Report.create({
             listingId,
             userId,
-            reason
+            reason,
+            description,
+            date: new Date(), // Automatically set by Sequelize due to defaultValue: DataTypes.NOW
+            status: 'Pending' // Automatically set by Sequelize due to defaultValue: 'Pending'
         });
         res.status(201).json(newReport);
     } catch (error) {
@@ -27,7 +30,7 @@ router.get('/', async (req, res) => {
     }
 });
 
-// Get report status
+// Get report by ID
 router.get('/:id', async (req, res) => {
     try {
         const report = await Report.findByPk(req.params.id);
