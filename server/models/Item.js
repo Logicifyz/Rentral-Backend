@@ -20,6 +20,23 @@ module.exports = (sequelize, DataTypes) => {
     image: {
       type: DataTypes.BLOB('long'),
       allowNull: true
+    },
+    category: {
+      type: DataTypes.STRING,
+      allowNull: false
+    },
+    community: {
+      type: DataTypes.STRING,
+      allowNull: false
+    },
+    condition: {
+      type: DataTypes.STRING,
+      allowNull: false
+    },
+    listed_date: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      allowNull: false
     }
   }, {});
 

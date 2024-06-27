@@ -1,7 +1,7 @@
 const express = require('express');
 const { Item } = require('../models');
-const router = express.Router();
 const multer = require('multer');
+const router = express.Router();
 
 // Configure multer for file uploads
 const storage = multer.memoryStorage();
@@ -20,9 +20,10 @@ router.get('/', async (req, res) => {
 // POST a new item
 router.post('/', upload.single('image'), async (req, res) => {
   try {
-    const { name, description, price } = req.body;
+    const { name, description, price, category, community, condition } = req.body;
     const image = req.file ? req.file.buffer : null;
-    const newItem = await Item.create({ name, description, price, image });
+    const listed_date = new Date(); // Default to current date
+    const newItem = await Item.create({ name, description, price, image, category, community, condition, listed_date });
     res.status(201).json(newItem);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -46,11 +47,11 @@ router.get('/:listing_id', async (req, res) => {
 // PATCH (update) an item by listing_id
 router.patch('/:listing_id', upload.single('image'), async (req, res) => {
   try {
-    const { name, description, price } = req.body;
+    const { name, description, price, category, community, condition } = req.body;
+    const image = req.file ? req.file.buffer : null;
     const item = await Item.findByPk(req.params.listing_id);
     if (item) {
-      const image = req.file ? req.file.buffer : item.image;
-      await item.update({ name, description, price, image });
+      await item.update({ name, description, price, image, category, community, condition });
       res.json(item);
     } else {
       res.status(404).json({ message: 'Item not found' });
