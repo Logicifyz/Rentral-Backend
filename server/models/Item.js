@@ -1,9 +1,9 @@
-const { allow } = require("joi");
-
 module.exports = (sequelize, DataTypes) => {
   const Item = sequelize.define('Item', {
     listing_id: {
-      type: DataTypes.STRING
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true
     },
     name: {
       type: DataTypes.STRING,
@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     image: {
-      type: DataTypes.BLOB('long'), // Use BLOB to store image data
+      type: DataTypes.BLOB('long'),
       allowNull: true
     }
   }, {});
