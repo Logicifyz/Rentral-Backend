@@ -13,6 +13,14 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING(1000),
             allowNull: false
         },
+        product_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: 'Products',
+                key: 'product_id'
+            }
+        },
         renter_id: {
             type: DataTypes.INTEGER,
             allowNull: false,
@@ -28,22 +36,17 @@ module.exports = (sequelize, DataTypes) => {
                 model: 'Users',
                 key: 'user_id'
             }
-        },
-        product_id: {
-            type: DataTypes.INTEGER,
-            allowNull: false,
-            references: {
-                model: 'Products',
-                key: 'product_id'
-            }
         }
-
     }, {
         tableName: 'Reviews',
-        timestamps: true,
+        timestamps: true
     });
 
     Review.associate = (models) => {
+        Review.belongsTo(models.Product, {
+            foreignKey: 'product_id',
+            as: 'product'
+        });
         Review.belongsTo(models.User, {
             foreignKey: 'renter_id',
             as: 'renter'
@@ -55,4 +58,4 @@ module.exports = (sequelize, DataTypes) => {
     };
 
     return Review;
-}
+};

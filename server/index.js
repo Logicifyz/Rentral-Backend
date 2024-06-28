@@ -2,11 +2,11 @@ const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
 const cors = require('cors');
-const jwt = require('jsonwebtoken'); // Import JWT
+const jwt = require('jsonwebtoken');
 
 const app = express();
-const port = 3000;
-const JWT_SECRET = 'your-secret-key'; // Replace with a secure secret key
+const port = 3001;
+const JWT_SECRET = 'your-secret-key';
 
 // Middleware
 app.use(express.json());
@@ -37,8 +37,43 @@ async function initializeDatabase() {
       )
     `;
 
+    const createReviewsTable = `
+      CREATE TABLE IF NOT EXISTS reviews (
+        review_id INT AUTO_INCREMENT PRIMARY KEY,
+        stars INT NOT NULL,
+        description TEXT NOT NULL,
+        product_id INT NOT NULL,
+        renter_id INT NOT NULL,
+        rentee_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (product_id) REFERENCES products(product_id),
+        FOREIGN KEY (renter_id) REFERENCES users(user_id),
+        FOREIGN KEY (rentee_id) REFERENCES users(user_id)
+      )
+    `;
+
+    const createProductsTable = `
+      CREATE TABLE IF NOT EXISTS products (
+        product_id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        description TEXT NOT NULL,
+        price DECIMAL(10, 2) NOT NULL,
+        stock INT NOT NULL,
+        category VARCHAR(50) NOT NULL,
+        renter_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (renter_id) REFERENCES users(user_id)
+      )
+    `;
+
     await dbConnection.execute(createUsersTable);
     console.log('Users table created or already exists.');
+
+    await dbConnection.execute(createProductsTable);
+    console.log('Products table created or already exists.');
+
+    await dbConnection.execute(createReviewsTable);
+    console.log('Reviews table created or already exists.');
   } catch (err) {
     console.error('Error initializing database:', err);
     process.exit(1);
