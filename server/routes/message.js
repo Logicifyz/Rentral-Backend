@@ -14,13 +14,11 @@ router.post('/', validateToken, async (req, res) => {
     try {
         const { content, receiver_id } = await messageSchema.validateAsync(req.body);
 
-        // Check if receiver exists
         const receiver = await User.findByPk(receiver_id);
         if (!receiver) {
             return res.status(404).json({ message: 'Receiver not found' });
         }
 
-        // Create the message
         const newMessage = await Message.create({
             content,
             sender_id: req.user.id,
@@ -74,7 +72,7 @@ router.delete('/:id', validateToken, async (req, res) => {
 router.put('/:id', validateToken, async (req, res) => {
     try {
         const { id } = req.params;
-        const { text } = req.body;
+        const { content } = await messageSchema.validateAsync(req.body);
 
         const message = await Message.findByPk(id);
 
@@ -82,7 +80,7 @@ router.put('/:id', validateToken, async (req, res) => {
             return res.status(404).json({ message: 'Message not found' });
         }
 
-        message.text = text;
+        message.content = content;
         await message.save();
 
         res.status(200).json({ message: 'Message updated successfully', message });
@@ -91,7 +89,6 @@ router.put('/:id', validateToken, async (req, res) => {
     }
 });
 
-// GET /api/messages/:id - Get a specific message by ID
 router.get('/:id', validateToken, async (req, res) => {
     try {
         const message = await Message.findOne({
@@ -138,7 +135,6 @@ router.get('/conversation/:receiverId', validateToken, async (req, res) => {
 
         res.json(messages);
     } catch (error) {
-        console.error('Error retrieving conversation:', error);
         res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message });
     }
 });

@@ -8,9 +8,6 @@ const { validateToken } = require('../middlewares/auth');
 const { UserDetails } = require('../models');
 const { sequelize } = require('../models');
 
-
-
-
 const registrationSchema = Joi.object({
     email: Joi.string().email().required().messages({
         'string.empty': 'Email is required.',
