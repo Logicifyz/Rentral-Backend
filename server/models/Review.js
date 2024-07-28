@@ -14,8 +14,7 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.INTEGER,
             allowNull: false,
         },
-        reviewed_type:
-        {
+        reviewed_type: {
             type: DataTypes.STRING(50),
             allowNull: false
         },
@@ -31,7 +30,10 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING(1000),
             allowNull: false
         },
-
+        image_url: {
+            type: DataTypes.TEXT('long'),
+            allowNull: true
+        },
     }, {
         tableName: 'Reviews',
         timestamps: true

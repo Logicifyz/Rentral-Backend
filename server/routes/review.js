@@ -1,95 +1,112 @@
-// src/routes/reviewFormRouter.js
+// routes/reviewRoutes.js
 const express = require('express');
 const router = express.Router();
-const reviewSchema = require('../models/Review');
+const { Review } = require('../models');
+const multer = require('multer');
+
+// Multer configuration for memory storage
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit
+  }
+});
+
+// Middleware to handle Multer errors
+const handleMulterError = (err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ message: 'File is too large. Max size is 5MB.' });
+    }
+    return res.status(400).json({ message: err.message });
+  } else if (err) {
+    return res.status(400).json({ message: err.message });
+  }
+  next();
+};
+
+// Get a single review
+router.get('/:id', async (req, res) => {
+  try {
+    const review = await Review.findByPk(req.params.id);
+    if (review) {
+      res.json(review);
+    } else {
+      res.status(404).json({ message: 'Review not found' });
+    }
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching review", error: error.message });
+  }
+});
 
 // Get all reviews
 router.get('/', async (req, res) => {
-    try {
-        const reviews = await reviewSchema.find();
-        res.json(reviews);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+  try {
+    const reviews = await Review.findAll();
+    res.json(reviews);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching reviews", error: error.message });
+  }
+});
+
+// Create a new review with base64 image
+router.post('/', upload.single('image'), handleMulterError, async (req, res) => {
+  try {
+    let imageData = null;
+    if (req.file) {
+      const base64Image = req.file.buffer.toString('base64');
+      imageData = `data:${req.file.mimetype};base64,${base64Image}`;
     }
-});
 
-// Get one review
-router.get('/:id', getReview, (req, res) => {
-    res.json(res.review);
-});
-
-// Create one review
-router.post('/', async (req, res) => {
-    const review = new reviewSchema({
-        id: req.body.id,
-        reviewer_id: req.body.reviewer_id,
-        reviewed_id: req.body.reviewed_id,
-        reviewed_type: req.body.reviewed_type,
-        rating: req.body.rating,
-        title: req.body.title,
-        description: req.body.description
+    const newReview = await Review.create({
+      ...req.body,
+      image_url: imageData
     });
-
-    try {
-        const newReview = await review.save();
-        res.status(201).json(newReview);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
+    res.status(201).json(newReview);
+  } catch (error) {
+    console.error('Error creating review:', error);
+    res.status(400).json({ message: "Error creating review", error: error.message });
+  }
 });
 
-// Update one review
-router.patch('/:id', getReview, async (req, res) => {
-    if (req.body.reviewer_id != null) {
-        res.review.reviewer_id = req.body.reviewer_id;
-    }
-    if (req.body.reviewed_id != null) {
-        res.review.reviewed_id = req.body.reviewed_id;
-    }
-    if (req.body.reviewed_type != null) {
-        res.review.reviewed_type = req.body.reviewed_type;
-    }
-    if (req.body.rating != null) {
-        res.review.rating = req.body.rating;
-    }
-    if (req.body.title != null) {
-        res.review.title = req.body.title;
-    }
-    if (req.body.description != null) {
-        res.review.description = req.body.description;
+// Update a review with base64 image
+router.put('/:id', upload.single('image'), handleMulterError, async (req, res) => {
+  try {
+    const updateData = {...req.body};
+    if (req.file) {
+      const base64Image = req.file.buffer.toString('base64');
+      updateData.image_url = `data:${req.file.mimetype};base64,${base64Image}`;
     }
 
-    try {
-        const updatedReview = await res.review.save();
-        res.json(updatedReview);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
+    const [updated] = await Review.update(updateData, {
+      where: { id: req.params.id }
+    });
+    if (updated) {
+      const updatedReview = await Review.findByPk(req.params.id);
+      res.json(updatedReview);
+    } else {
+      res.status(404).json({ message: 'Review not found' });
     }
+  } catch (error) {
+    console.error('Error updating review:', error);
+    res.status(400).json({ message: "Error updating review", error: error.message });
+  }
 });
 
-// Delete one review
-router.delete('/:id', getReview, async (req, res) => {
-    try {
-        await res.review.remove();
-        res.json({ message: 'Deleted Review' });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+// Delete a review
+router.delete('/:id', async (req, res) => {
+  try {
+    const deleted = await Review.destroy({
+      where: { id: req.params.id }
+    });
+    if (deleted) {
+      res.status(204).send("Review deleted");
+    } else {
+      res.status(404).json({ message: 'Review not found' });
     }
+  } catch (error) {
+    res.status(500).json({ message: "Error deleting review", error: error.message });
+  }
 });
-
-async function getReview(req, res, next) {
-    let review;
-    try {
-        review = await reviewSchema.findById(req.params.id);
-        if (review == null) {
-            return res.status(404).json({ message: 'Cannot find review' });
-        }
-    } catch (err) {
-        return res.status(500).json({ message: err.message });
-    }
-
-    res.review = review;
-    next();
-}
 
 module.exports = router;
