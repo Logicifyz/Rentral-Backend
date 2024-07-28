@@ -1,33 +1,54 @@
-require("dotenv").config();
 
-const express = require("express");
-const cors = require("cors");
+require('dotenv').config();
+
+const db = require('./models');
+
+const cors = require('cors');
+const express = require('express');
+const path = require('path'); // Import the path module
+const bodyParser = require('body-parser');
+const { sequelize } = require('./models'); // Adjust the import path as necessary
+const itemRoutes = require('./routes/items');
+
 const app = express();
-const db = require("./models");
-const bodyParser = require("body-parser");
 
-app.use(cors()); // Add this line to enable CORS
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Middleware
 app.use(bodyParser.json());
 
-app.get("/", (req, res) => {
-  res.send("Home Page");
-});
+// Enable CORS for all origins
+app.use(cors());
 
-const userRouter = require("./routes/user");
-app.use("/user", userRouter);
+// Routes
+const userRouter = require('./routes/user');
+app.use('/api', userRouter);
 
-// Report Routes
-const reportRouter = require("./routes/report");
-app.use("/report", reportRouter);
+const userProfileRouter = require('./routes/userprofile');
+app.use('/api', userProfileRouter);
 
-db.sequelize
-  .sync({ alter: true })
+const verificationRouter = require('./routes/verification');
+app.use('/api', verificationRouter);
+
+const passwordResetRouter = require('./routes/passwordreset');
+app.use('/api', passwordResetRouter);
+app.use('/items', itemRoutes);
+app.use('/user', userRouter);
+
+const port = process.env.APP_PORT || 3001; // Provide a default port
+
+sequelize.sync({ alter: true })
   .then(() => {
-    let port = process.env.APP_PORT;
     app.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
     });
   })
-  .catch((err) => {
-    console.log(err);
+  .catch(err => {
+    console.error('Unable to connect to the database:', err);
   });
+
+
