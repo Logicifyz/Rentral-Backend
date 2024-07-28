@@ -1,10 +1,14 @@
+
+require('dotenv').config();
+
+const db = require('./models');
+
 const cors = require('cors');
 const express = require('express');
 const path = require('path'); // Import the path module
 const bodyParser = require('body-parser');
 const { sequelize } = require('./models'); // Adjust the import path as necessary
 const itemRoutes = require('./routes/items');
-const userRouter = require('./routes/user'); // Assuming you have a userRouter file
 
 const app = express();
 
@@ -14,11 +18,24 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// Middleware
+app.use(bodyParser.json());
 
-app.get("/", (req, res) => {
-    res.send("Home Page");
-});
+// Enable CORS for all origins
+app.use(cors());
 
+// Routes
+const userRouter = require('./routes/user');
+app.use('/api', userRouter);
+
+const userProfileRouter = require('./routes/userprofile');
+app.use('/api', userProfileRouter);
+
+const verificationRouter = require('./routes/verification');
+app.use('/api', verificationRouter);
+
+const passwordResetRouter = require('./routes/passwordreset');
+app.use('/api', passwordResetRouter);
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 
@@ -33,3 +50,4 @@ sequelize.sync({ alter: true })
   .catch(err => {
     console.error('Unable to connect to the database:', err);
   });
+
