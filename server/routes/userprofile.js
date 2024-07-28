@@ -7,6 +7,7 @@ const { sequelize } = require('../models');
 const { User } = require('../models');
 const { userDetails } = require('../models');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 
 // Define schema for updating profile
 const updateProfileSchema = Joi.object({
@@ -59,16 +60,19 @@ router.get('/profile', validateToken, async (req, res) => {
         const userDetails = await UserDetails.findOne({
             where: { userID: req.user.userID }
         });
-
+        const user = await User.findOne({
+            where: { userID: req.user.userID }
+        });
+        console.log("userDetails: ",userDetails)
         if (!userDetails) {
             return res.status(404).json({ message: 'User profile not found' });
         }
 
         res.status(200).json({
             user: {
-                userID: req.user.userID,
-                email: req.user.email,
-                username: req.user.username,
+                userID: UserDetails.userID,
+                email: UserDetails.email,
+                username: user.username,
                 ...userDetails.dataValues
             }
         });
@@ -77,13 +81,39 @@ router.get('/profile', validateToken, async (req, res) => {
     }
 });
 
-
 router.put('/profile', validateToken, async (req, res) => {
     try {
+        // Validate request body
         const data = await updateProfileSchema.validateAsync(req.body, { abortEarly: false });
-        user = await User.findOne({
+        
+        // Fetch the current user
+        const user = await User.findOne({
             where: { userID: req.user.userID }
         });
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Check if the new username or email already exists
+        if (data.username !== user.username) {
+            const existingUsername = await User.findOne({
+                where: { username: data.username }
+            });
+            if (existingUsername) {
+                return res.status(400).json({ message: 'Username already exists' });
+            }
+        }
+
+        if (data.email !== user.email) {
+            const existingEmail = await User.findOne({
+                where: { email: data.email }
+            });
+            if (existingEmail) {
+                return res.status(400).json({ message: 'Email already exists' });
+            }
+        }
+
         // Update user details
         await UserDetails.update(data, {
             where: { userID: req.user.userID }
@@ -92,19 +122,25 @@ router.put('/profile', validateToken, async (req, res) => {
             where: { userID: req.user.userID }
         });
 
-        let user_info = {
-            userID: user.userID,
-            email: user.email,
-            username: user.username,
-            role: user.role,
-            verified: user.verified
-        }
+        // Prepare the updated user info
+        const updatedUser = await User.findOne({
+            where: { userID: req.user.userID }
+        });
 
+        const user_info = {
+            userID: updatedUser.userID,
+            email: updatedUser.email,
+            username: updatedUser.username,
+            role: updatedUser.role,
+            verified: updatedUser.verified
+        };
+
+        // Generate a new JWT token
         const newToken = jwt.sign(
-            { userID: user.userID, email: user.email, username: user.username, role: user.role },
+            { userID: updatedUser.userID, email: updatedUser.email, username: updatedUser.username, role: updatedUser.role },
             process.env.JWT_SECRET,
             { expiresIn: '1h' } 
-          );
+        );
         
         res.status(200).json({
             newtoken: newToken,
@@ -117,8 +153,7 @@ router.put('/profile', validateToken, async (req, res) => {
             // Handle validation errors
             const errorMessages = error.details.map(detail => detail.message);
             res.status(400).json({ message: 'Validation error', errors: errorMessages });
-        } 
-        else {
+        } else {
             res.status(500).json({ message: error.message });
         }
     }
@@ -150,4 +185,24 @@ router.delete('/profile', validateToken, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
+router.post('/check-existence', async (req, res) => {
+    const { field, value, userID } = req.body;
+
+    try {
+        // Check if the field exists in the User table, excluding the current user
+        const user = await User.findOne({
+            where: {
+                [field]: value,
+                userID: { [Op.ne]: userID } // Exclude current user
+            }
+        });
+
+        const exists = !!user; // true if user is found, otherwise false
+        res.status(200).json({ exists });
+    } catch (error) {
+        console.error('Error checking existence:', error);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
 module.exports = router;
