@@ -1,5 +1,10 @@
 module.exports = (sequelize, DataTypes) => {
     const UserDetails = sequelize.define("UserDetails", {
+        userID: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            allowNull: false,
+        },
         email: {
             type: DataTypes.STRING(50),
             allowNull: false,
@@ -36,6 +41,13 @@ module.exports = (sequelize, DataTypes) => {
         tableName: 'UserDetails',
         timestamps: true,
     });
+
+    UserDetails.associate = models => {
+        UserDetails.belongsTo(models.User, {
+            foreignKey: 'userID',
+            onDelete: 'CASCADE',
+        });
+    };
 
     return UserDetails;
 };

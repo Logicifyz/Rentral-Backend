@@ -71,7 +71,7 @@ router.post('/login', async (req, res) => {
         }
 
         let user_info = {
-            id: user.id,
+            userID: user.userID,
             email: user.email,
             username: user.username,
             role: user.role,
@@ -85,7 +85,7 @@ router.post('/login', async (req, res) => {
 
 
         const token = jwt.sign(
-            { id: user.id, email: user.email, username: user.username, role: user.role},
+            { userID: user.userID, email: user.email, username: user.username, role: user.role},
             process.env.JWT_SECRET,
             { expiresIn: '1h' }
         );
@@ -127,7 +127,7 @@ router.post('/register', async (req, res) => {
 
         // Create associated user details
         await UserDetails.create({
-            user_id: newUser.id,
+            userID: newUser.userID,
             email,
             birthdate,
             gender,
@@ -142,7 +142,7 @@ router.post('/register', async (req, res) => {
         await transaction.commit();
 
         const userInfo = {
-            id: newUser.id,
+            userID: newUser.userID,
             email: newUser.email,
             username: newUser.username,
             role: newUser.role

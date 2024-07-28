@@ -1,5 +1,10 @@
 module.exports = (sequelize, DataTypes) => {
     const User = sequelize.define("User", {
+        userID:{
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true
+        },
         username: {
             type: DataTypes.STRING(50),
             allowNull: false
@@ -36,5 +41,13 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         tableName: 'Users'
     });
+
+    User.associate = models => {
+        User.hasOne(models.UserDetails, {
+            foreignKey: 'userID',
+            onDelete: 'CASCADE',
+        });
+    };
+
     return User;
 }

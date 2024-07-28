@@ -6,9 +6,13 @@ const { validateToken } = require('../middlewares/auth');
 const { sequelize } = require('../models');
 const { User } = require('../models');
 const { userDetails } = require('../models');
+const jwt = require('jsonwebtoken');
 
 // Define schema for updating profile
 const updateProfileSchema = Joi.object({
+        userID: Joi.number().messages({
+            'number.base': 'User ID must be a number.',
+            'any.required': 'User ID is required.',}),
         email: Joi.string().email().required().messages({
             'string.empty': 'Email is required.',
             'string.email': 'Email must be a valid email address.'
@@ -46,13 +50,14 @@ const updateProfileSchema = Joi.object({
         }),
         bio: Joi.string().allow("",null).optional().messages({
             'string.base': 'Bio must be a string.'
-        }),
+        })
     });
 
 router.get('/profile', validateToken, async (req, res) => {
+    console.log("req email: ",req.user.email)
     try {
         const userDetails = await UserDetails.findOne({
-            where: { email: req.user.email }
+            where: { userID: req.user.userID }
         });
 
         if (!userDetails) {
@@ -61,7 +66,7 @@ router.get('/profile', validateToken, async (req, res) => {
 
         res.status(200).json({
             user: {
-                id: req.user.id,
+                userID: req.user.userID,
                 email: req.user.email,
                 username: req.user.username,
                 ...userDetails.dataValues
@@ -76,13 +81,37 @@ router.get('/profile', validateToken, async (req, res) => {
 router.put('/profile', validateToken, async (req, res) => {
     try {
         const data = await updateProfileSchema.validateAsync(req.body, { abortEarly: false });
-
+        user = await User.findOne({
+            where: { userID: req.user.userID }
+        });
         // Update user details
         await UserDetails.update(data, {
-            where: { email: req.user.email }
+            where: { userID: req.user.userID }
+        });
+        await User.update({ email: data.email, username: data.username }, {
+            where: { userID: req.user.userID }
         });
 
-        res.status(200).json({ message: 'Profile updated successfully' });
+        let user_info = {
+            userID: user.userID,
+            email: user.email,
+            username: user.username,
+            role: user.role,
+            verified: user.verified
+        }
+
+        const newToken = jwt.sign(
+            { userID: user.userID, email: user.email, username: user.username, role: user.role },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' } 
+          );
+        
+        res.status(200).json({
+            newtoken: newToken,
+            message: 'Update successful',
+            user: user_info
+        });
+          
     } catch (error) {
         if (error.isJoi) {
             // Handle validation errors
@@ -107,11 +136,6 @@ router.delete('/profile', validateToken, async (req, res) => {
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }
-
-        await UserDetails.destroy({
-            where: { email: req.user.email },
-            transaction
-        });
 
         await User.destroy({
             where: { email: req.user.email },

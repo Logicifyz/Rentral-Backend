@@ -10,7 +10,7 @@ const validateToken = (req, res, next) => {
             return res.sendStatus(401);
         }
         const payload = verify(accessToken, process.env.JWT_SECRET);
-        console.log(payload);
+        console.log("oldToken: ", accessToken);
         req.user = payload;
         return next();
     }
