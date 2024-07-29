@@ -39,6 +39,9 @@ app.use('/api', passwordResetRouter);
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 
+const reportRouter = require("./routes/report")
+app.use("/report", reportRouter);
+
 const port = process.env.APP_PORT || 3001; // Provide a default port
 
 sequelize.sync({ alter: true })
