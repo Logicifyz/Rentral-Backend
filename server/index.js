@@ -56,3 +56,10 @@ io.on('connection', (socket) => {
   });
 });
 
+
+
+const verificationRouter = require('./routes/verification');
+app.use('/api', verificationRouter);
+
+const passwordResetRouter = require('./routes/passwordreset');
+app.use('/api', passwordResetRouter);
