@@ -29,7 +29,8 @@ const port = process.env.APP_PORT || 3001;
 
 db.sequelize.sync({ alter: true })
   .then(() => {
-    server.listen(port, () => {
+    const port = process.env.APP_PORT || 3001;
+    app.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
     });
   })
