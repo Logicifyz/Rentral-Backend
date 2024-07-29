@@ -11,7 +11,6 @@ const nodemailer = require('nodemailer');
 const crypto = require('crypto');
 const { sendVerificationEmail } = require('../middlewares/emailservice');
 
-
 const verificationSchema = Joi.object({
     verificationCode: Joi.string().length(6).required().messages({
         'string.empty': 'Verification code is required.',
@@ -45,6 +44,29 @@ router.post('/verification', async (req, res) => {
         } else {
             res.status(500).json({ message: (error.message) });
         }
+    }
+});
+
+router.post('/cancelverification', async (req, res) => {
+    try {
+        const { userId } = req.body; // Adjusted from userID to userId
+        console.log("reqbody:", req.body);
+        console.log(userId);
+
+        const user = await User.findOne({ where: { userID: userId } }); // Adjusted from userID to id
+
+        if (!user) {
+            res.status(404).json({ message: 'User not found' });
+            return;
+        }
+
+        user.verificationCode = null;
+        user.verificationCodeSentAt = null;
+        await user.save();
+
+        res.status(200).json({ message: 'Verification code canceled successfully' });
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to cancel verification code', error: error.message });
     }
 });
 
