@@ -9,7 +9,6 @@ const sendVerificationEmail = async (user) => {
     const userId = user.userID;
     const token = crypto.randomBytes(20).toString('hex');
     const verificationLink = `http://localhost:5173/verify-email/${token}`;
-    console.log('userId:', userId);
     // Save the token and userId to the database or cache
     await User.update({ verificationToken: token }, { where: { userID: userId } });
 

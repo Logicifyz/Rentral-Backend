@@ -80,7 +80,6 @@ router.post('/login', async (req, res) => {
 
         if (!user.verified) {
             await sendVerificationEmail(user);
-            console.log('User verification status:', user.verified);            
         }
 
 
