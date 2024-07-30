@@ -26,19 +26,15 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             defaultValue: false
         },
-        verificationCode: {
+        verificationToken: {
             type: DataTypes.STRING,
-            allowNull: true
-        },
-        verificationCodeSentAt: {
-            type: DataTypes.DATE,
             allowNull: true
         },
         resetToken: {
             type: DataTypes.STRING,
             allowNull: true
           },
-          tokenExpiry: {
+        tokenExpiry: {
             type: DataTypes.DATE,
             allowNull: true
           }
