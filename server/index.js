@@ -1,30 +1,32 @@
-require('dotenv').config();
-
 const express = require('express');
+const cors = require('cors');
+const { Sequelize } = require('sequelize');
+const order = require('./routes/order');
+const fs = require('fs');
+const path = require('path');
+
 const app = express();
-const db = require('./models');
-const bodyParser = require('body-parser');
-app.use(bodyParser.json());
+const PORT = process.env.PORT || 3000;
 
+const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
 
-
-app.get("/", (req, res) => {
-    res.send("Home Page");
+// Database connection
+const sequelize = new Sequelize('rentral', 'Rentral_DBADMIN', 'Rentral_DBADMIN', {
+  host: 'localhost',
+  dialect: 'mysql'
 });
 
-db.sequelize.sync({ alter: true })
-    .then(() => {
-        let port = process.env.APP_PORT;
-        app.listen(port, () => {
-            console.log(`Sever running on http://localhost:${port}`);
-        });
-    })
-    .catch((err) => {
-        console.log(err);
-    })
+// Middleware
+app.use(cors());
+app.use(express.json());
 
-const userRouter = require('./routes/user');
-app.use('/user', userRouter);
+// Routes
+app.use('/api/orders', order);
 
-const reviewRouter = require('./routes/review');
-app.use('/review', reviewRouter);
+// Start server
+sequelize.sync().then(() => {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+});
