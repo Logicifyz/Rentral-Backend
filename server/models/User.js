@@ -34,10 +34,14 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.DATE,
             allowNull: true
         },
-        resetVerificationCode: {
+        resetToken: {
             type: DataTypes.STRING,
             allowNull: true
-        },
+          },
+          tokenExpiry: {
+            type: DataTypes.DATE,
+            allowNull: true
+          }
     }, {
         tableName: 'Users'
     });

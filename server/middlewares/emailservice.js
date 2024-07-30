@@ -39,34 +39,26 @@ async function sendVerificationEmail(user) {
 }
 
 // Function to send a password reset email
-async function sendPasswordResetEmail(user) {
-    const verificationCode = generateVerificationCode();
-    user.resetVerificationCode = verificationCode;
-    user.resetVerificationCodeSentAt = new Date();
-    await user.save();
+async function sendPasswordResetEmail(user, token) {
+    const resetLink = `http://localhost:5173/resetpassword/${token}`;
+    
+    // Configure your email transport
+    const transporter = nodemailer.createTransport({
+        service: 'Gmail',
+        auth: {
+            user: process.env.EMAIL, // Your Gmail email address
+            pass: process.env.EMAIL_PASSWORD // Your Gmail password or App Password
+        },
+    });
 
-    try {
-        const transporter = nodemailer.createTransport({
-            service: 'Gmail',
-            auth: {
-                user: process.env.EMAIL,
-                pass: process.env.EMAIL_PASSWORD
-            }
-        });
+    const mailOptions = {
+        from: process.env.EMAIL,
+        to: user.email,
+        subject: 'Password Reset',
+        text: `You requested a password reset. Click the link to reset your password: ${resetLink}`,
+    };
 
-        const mailOptions = {
-            from: process.env.EMAIL,
-            to: user.email,
-            subject: 'Password Reset Verification Code',
-            text: `Your password reset code is: ${verificationCode}`
-        };
-
-        let info = await transporter.sendMail(mailOptions);
-        console.log('Password reset email sent:', info.response);
-    } catch (error) {
-        console.error('Error sending password reset email:', error);
-        throw new Error('Failed to send password reset email.');
-    }
+    await transporter.sendMail(mailOptions);
 }
 
 module.exports = {

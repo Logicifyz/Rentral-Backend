@@ -100,7 +100,6 @@ router.post('/login', async (req, res) => {
         res.status(500).json({ message: (error.message) });
     }
 });
-
 router.post('/register', async (req, res) => {
     const transaction = await sequelize.transaction();
     try {
@@ -108,14 +107,25 @@ router.post('/register', async (req, res) => {
         const data = await registrationSchema.validateAsync(req.body, { abortEarly: false });
 
         // Destructure the validated data
-        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio} = data;
+        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio } = data;
 
-        let user = await User.findOne({
+        // Check if the email already exists
+        let existingUser = await User.findOne({
             where: { email },
             transaction
         });
-        if (user) {
+        if (existingUser) {
             res.status(400).json({ message: "Email already exists." });
+            return;
+        }
+
+        // Check if the username already exists
+        let existingUsername = await User.findOne({
+            where: { username },
+            transaction
+        });
+        if (existingUsername) {
+            res.status(400).json({ message: "Username already exists." });
             return;
         }
 
@@ -137,7 +147,7 @@ router.post('/register', async (req, res) => {
             lastName,
             bio,
         }, { transaction });
-        
+
         // Commit the transaction
         await transaction.commit();
 
@@ -146,11 +156,12 @@ router.post('/register', async (req, res) => {
             email: newUser.email,
             username: newUser.username,
             role: newUser.role
-        };  
+        };
+
         // Respond with success message
         res.status(201).json({
             message: `User with email ${newUser.email} registered successfully.`,
-            user: {userInfo}
+            user: { userInfo }
         });
     } catch (error) {
         // Rollback the transaction in case of an error
@@ -166,6 +177,7 @@ router.post('/register', async (req, res) => {
         }
     }
 });
+
 
 router.get("/auth", validateToken, (req, res) => {
     let userInfo = {

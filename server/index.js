@@ -36,3 +36,6 @@ app.use('/api', verificationRouter);
 
 const passwordResetRouter = require('./routes/passwordreset');
 app.use('/api', passwordResetRouter);
+
+const changePasswordRouter = require('./routes/changepassword');
+app.use('/api', changePasswordRouter);
