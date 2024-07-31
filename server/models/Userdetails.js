@@ -37,6 +37,15 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.TEXT,
             allowNull: true,
         },
+        profilePic: {
+            type: DataTypes.BLOB('long'), // BLOB type for binary data
+            allowNull: true,
+        },
+        bannerPic: {
+            type: DataTypes.BLOB('long'), // BLOB type for binary data
+            allowNull: true,
+        },
+    
     }, {
         tableName: 'UserDetails',
         timestamps: true,

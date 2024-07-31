@@ -39,3 +39,6 @@ app.use('/api', passwordResetRouter);
 
 const changePasswordRouter = require('./routes/changepassword');
 app.use('/api', changePasswordRouter);
+
+const fileUploadRouter = require('./routes/fileupload');
+app.use('/api', fileUploadRouter);
