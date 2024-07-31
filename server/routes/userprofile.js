@@ -135,7 +135,7 @@ router.put('/profile', validateToken, async (req, res) => {
 
         // Generate a new JWT token
         const newToken = jwt.sign(
-            { userID: updatedUser.userID, email: updatedUser.email, username: updatedUser.username, role: updatedUser.role },
+            { userID: updatedUser.userID, email: updatedUser.email, username: updatedUser.username, role: updatedUser.role, activation: updatedUser.activation },
             process.env.JWT_SECRET,
             { expiresIn: '1h' } 
         );

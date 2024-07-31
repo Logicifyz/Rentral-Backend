@@ -48,6 +48,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE,
         allowNull: true,
       },
+      activation:{
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      }
     },
     {
       tableName: "Users",
@@ -58,6 +63,7 @@ module.exports = (sequelize, DataTypes) => {
     User.hasOne(models.UserDetails, {
       foreignKey: "userID",
       onDelete: "CASCADE",
+      as: "details",
     });
   };
 
