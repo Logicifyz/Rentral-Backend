@@ -1,56 +1,65 @@
 const express = require('express');
+const router = express.Router();
 const multer = require('multer');
 const path = require('path');
-const cors = require('cors');
+const fs = require('fs');
 
-const app = express();
-app.use(cors());
-app.use(express.json());
-
-// Configure Multer for file storage
+// Configure multer for file uploads
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'uploads/');
+  destination: function (req, file, cb) {
+    cb(null, 'uploads/') // Make sure this directory exists
   },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  filename: function (req, file, cb) {
+    cb(null, Date.now() + path.extname(file.originalname)) // Appending extension
   }
 });
 
-const upload = multer({ storage: storage });
+const upload = multer({ 
+  storage: storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: function (req, file, cb) {
+    checkFileType(file, cb);
+  }
+});
 
-// Handle review submission with optional image upload
-app.post('/api/reviews', upload.single('image'), (req, res) => {
-  try {
-    const { reviewer_id, reviewed_id, reviewed_type, rating, title, description } = req.body;
-    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+// Check File Type
+function checkFileType(file, cb) {
+  // Allowed ext
+  const filetypes = /jpeg|jpg|png|gif/;
+  // Check ext
+  const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+  // Check mime
+  const mimetype = filetypes.test(file.mimetype);
 
-    // Here you would typically save the review data to your database
-    // For this example, we'll just send back a success response
+  if (mimetype && extname) {
+    return cb(null, true);
+  } else {
+    cb('Error: Images Only!');
+  }
+}
 
-    res.status(201).json({
-      message: 'Review submitted successfully',
-      review: {
-        reviewer_id,
-        reviewed_id,
-        reviewed_type,
-        rating,
-        title,
-        description,
-        image_url: imageUrl
-      }
+// Upload Endpoint
+router.post('/upload', upload.single('image'), (req, res) => {
+  if (req.file) {
+    // Read the file and convert to base64
+    const img = fs.readFileSync(req.file.path);
+    const encodedImage = img.toString('base64');
+
+    // You might want to save the encodedImage to your database here
+
+    // Remove the file from the server after encoding
+    fs.unlinkSync(req.file.path);
+
+    res.json({
+      success: true,
+      file: `data:${req.file.mimetype};base64,${encodedImage}`
     });
-  } catch (error) {
-    console.error('Error submitting review:', error);
-    res.status(500).json({ message: 'Error submitting review' });
+  } else {
+    res.status(400).json({
+      success: false,
+      message: 'No file uploaded'
+    });
   }
 });
 
-// Serve uploaded files
-app.use('/uploads', express.static('uploads'));
-
-const PORT = 3000;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+module.exports = router;

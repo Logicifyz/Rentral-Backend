@@ -1,38 +1,39 @@
+require('dotenv').config();
+
 const express = require('express');
+const path = require('path'); // Import the path module
+const bodyParser = require('body-parser');
 const cors = require('cors');
-const { Sequelize } = require('sequelize');
-const items = require('./routes/items');
-const reviews = require('./routes/reviews');
-const users = require('./routes/user');
-const path = require('path');
-const fs = require('fs');
+const { sequelize } = require('./models'); // Adjust the import path as necessary
+
+const itemRoutes = require('./routes/items');
+const userRoutes = require('./routes/user');
+const reviewRoutes = require('./routes/reviews');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
-// Ensure uploads directory exists
-const uploadsDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-// Database connection
-const sequelize = new Sequelize('rentral', 'Rentral_DBADMIN', 'Rentral_DBADMIN', {
-  host: 'localhost',
-  dialect: 'mysql'
-});
 
 // Middleware
-app.use(cors());
-app.use(express.json());
-app.use('/uploads', express.static(uploadsDir));
+app.use(cors()); // Enable CORS for all origins
+app.use(bodyParser.json({limit: '50mb'}));
+app.use(bodyParser.urlencoded({limit: '50mb', extended: true}));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
-app.use('/api/items', items)
-app.use('/api/reviews', reviews);
-app.use('/api/users', users);
+app.use('/api', userRoutes);
+app.use('/api', itemRoutes);
+app.use('/api', reviewRoutes);
 
-// Start server
-sequelize.sync().then(() => {
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-});
+const port = process.env.APP_PORT || 3000; // Provide a default port
+
+sequelize.sync({ alter: true })
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  })
+  .catch(err => {
+    console.error('Unable to connect to the database:', err);
+  });
+
+// Export the app object
+module.exports = app;
