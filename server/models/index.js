@@ -7,6 +7,7 @@ const basename = path.basename(__filename);
 const db = {};
 
 require('dotenv').config();
+
 // Create sequelize instance using config
 let sequelize = new Sequelize(
     process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASSWORD,
@@ -18,6 +19,8 @@ let sequelize = new Sequelize(
         timezone: '+08:00'
     }
 );
+
+// Import all models in the current directory
 fs
     .readdirSync(__dirname)
     .filter(file => {
@@ -25,15 +28,17 @@ fs
             (file.slice(-3) === '.js');
     })
     .forEach(file => {
-        const model = require(path.join(__dirname, file))(sequelize,
-            Sequelize.DataTypes);
+        const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
         db[model.name] = model;
     });
+
+// Set up associations
 Object.keys(db).forEach(modelName => {
     if (db[modelName].associate) {
         db[modelName].associate(db);
     }
 });
+
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 module.exports = db;

@@ -1,3 +1,4 @@
+// Message.js
 module.exports = (sequelize, DataTypes) => {
     const Message = sequelize.define("Message", {
         content: {
@@ -9,15 +10,23 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             references: {
                 model: 'Users',
-                key: 'id'
+                key: 'userID'
             }
         },
         receiver_id: {
             type: DataTypes.INTEGER,
-            allowNull: false,
+            allowNull: true,
             references: {
                 model: 'Users',
-                key: 'id'
+                key: 'userID'
+            }
+        },
+        room_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: 'ChatRooms',
+                key: 'room_id'
             }
         },
         status: {
@@ -26,12 +35,13 @@ module.exports = (sequelize, DataTypes) => {
         }
     }, {
         tableName: 'Messages',
-        timestamps: true,
+        timestamps: true
     });
 
-    Message.associate = (models) => {
+    Message.associate = models => {
         Message.belongsTo(models.User, { as: 'sender', foreignKey: 'sender_id' });
         Message.belongsTo(models.User, { as: 'receiver', foreignKey: 'receiver_id' });
+        Message.belongsTo(models.ChatRoom, { foreignKey: 'room_id' });
     };
 
     return Message;

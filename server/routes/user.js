@@ -1,14 +1,14 @@
-const bcrypt = require('bcrypt');
-const { User } = require('../models');
-const express = require('express');
-const router = express.Router();
-const Joi = require('joi');
-const jwt = require('jsonwebtoken');
-const { validateToken } = require('../middlewares/auth');
-const { sendVerificationEmail } = require('../middlewares/emailservice');
-const { UserDetails } = require('../models');
-const { sequelize } = require('../models');
+const bcrypt = require('bcrypt'); // Import bcrypt for hashing passwords
+const { User, Session, UserDetails } = require('../models'); // Import User, Session, and UserDetails models
+const express = require('express'); // Import Express framework
+const router = express.Router(); // Create a new router instance
+const Joi = require('joi'); // Import Joi for input validation
+const jwt = require('jsonwebtoken'); // Import JWT for token generation
+const { validateToken } = require('../middlewares/auth'); // Import token validation middleware
+const { sendVerificationEmail } = require('../middlewares/emailservice'); // Import email service for sending verification emails
+const { sequelize } = require('../models'); // Import sequelize for transaction management
 
+// Define the registration schema using Joi
 const registrationSchema = Joi.object({
     email: Joi.string().email().required().messages({
         'string.empty': 'Email is required.',
@@ -53,10 +53,12 @@ const registrationSchema = Joi.object({
     }),
 });
 
+// Login route
 router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
+        // Find user by email
         const user = await User.findOne({
             where: { email }
         });
@@ -64,12 +66,15 @@ router.post('/login', async (req, res) => {
             res.status(401).json({ message: 'Invalid email or password' });
             return;
         }
+
+        // Check if the password is valid
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
             res.status(401).json({ message: 'Invalid email or password' });
             return;
         }
 
+        // User information
         let user_info = {
             userID: user.userID,
             email: user.email,
@@ -78,18 +83,27 @@ router.post('/login', async (req, res) => {
             verified: user.verified
         }
 
+        // Send verification email if not verified
         if (!user.verified) {
             await sendVerificationEmail(user);
-            console.log('User verification status:', user.verified);            
+            console.log('User verification status:', user.verified);
         }
 
-
+        // Generate JWT token
         const token = jwt.sign(
-            { userID: user.userID, email: user.email, username: user.username, role: user.role},
+            { userID: user.userID, email: user.email, username: user.username, role: user.role },
             process.env.JWT_SECRET,
             { expiresIn: '1h' }
         );
 
+        // Store session in the database
+        await Session.create({
+            session_id: token,
+            user_id: user.userID,
+            expires_at: new Date(Date.now() + 3600 * 1000) // 1 hour from now
+        });
+
+        // Respond with token and user info
         res.status(200).json({
             token: token,
             message: 'Login successful',
@@ -97,10 +111,12 @@ router.post('/login', async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({ message: (error.message) });
+        console.error('Error during login:', error); // Add detailed error logging
+        res.status(500).json({ message: error.message });
     }
 });
 
+// Register route
 router.post('/register', async (req, res) => {
     const transaction = await sequelize.transaction();
     try {
@@ -108,13 +124,15 @@ router.post('/register', async (req, res) => {
         const data = await registrationSchema.validateAsync(req.body, { abortEarly: false });
 
         // Destructure the validated data
-        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio} = data;
+        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio } = data;
 
+        // Check if user already exists
         let user = await User.findOne({
             where: { email },
             transaction
         });
         if (user) {
+            await transaction.rollback();
             res.status(400).json({ message: "Email already exists." });
             return;
         }
@@ -137,20 +155,22 @@ router.post('/register', async (req, res) => {
             lastName,
             bio,
         }, { transaction });
-        
+
         // Commit the transaction
         await transaction.commit();
 
+        // User information
         const userInfo = {
             userID: newUser.userID,
             email: newUser.email,
             username: newUser.username,
             role: newUser.role
-        };  
+        };
+
         // Respond with success message
         res.status(201).json({
             message: `User with email ${newUser.email} registered successfully.`,
-            user: {userInfo}
+            user: userInfo
         });
     } catch (error) {
         // Rollback the transaction in case of an error
@@ -161,12 +181,14 @@ router.post('/register', async (req, res) => {
             const errorMessages = error.details.map(detail => detail.message);
             res.status(400).json({ message: 'Validation error', errors: errorMessages });
         } else {
+            console.error('Error during registration:', error); // Add detailed error logging
             // Handle other errors
-            res.status(500).json({ message: (error.message) });
+            res.status(500).json({ message: error.message });
         }
     }
 });
 
+// Authentication route
 router.get("/auth", validateToken, (req, res) => {
     let userInfo = {
         id: req.user.id,
@@ -179,7 +201,7 @@ router.get("/auth", validateToken, (req, res) => {
     });
 });
 
-// GET /api/users - Get all users
+// Get all users route
 router.get('/', validateToken, async (req, res) => {
     try {
         const users = await User.findAll({
@@ -188,9 +210,9 @@ router.get('/', validateToken, async (req, res) => {
 
         res.json(users);
     } catch (error) {
+        console.error('Error fetching users:', error); // Add detailed error logging
         res.status(500).json({ message: error.message });
     }
 });
 
-
-module.exports = router;
+module.exports = router; // Export the router

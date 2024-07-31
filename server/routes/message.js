@@ -1,108 +1,129 @@
-// routes/message.js
 const express = require('express');
-const { Message, User } = require('../models');
-const { Op } = require('sequelize');
-const router = express.Router();
-const { validateToken } = require('../middlewares/auth');
-const Joi = require('joi');
+const { Message, User, ChatRoom } = require('../models'); // Import Message, User, and ChatRoom models
+const { Op } = require('sequelize'); // Import Op from Sequelize for advanced query operators
+const router = express.Router(); // Create a new router instance
+const { validateToken } = require('../middlewares/auth'); // Import token validation middleware
+const Joi = require('joi'); // Import Joi for input validation
 
+// Define schema for message validation using Joi
 const messageSchema = Joi.object({
-  content: Joi.string().required(),
-  receiver_id: Joi.number().integer().required(),
+  content: Joi.string().required(), // Content must be a string and is required
+  receiver_id: Joi.number().integer().required(), // Receiver ID must be an integer and is required
 });
 
+// POST / API to send a message
 router.post('/', validateToken, async (req, res) => {
   try {
-    const { content, receiver_id } = await messageSchema.validateAsync(req.body);
+    console.log('Received message data:', req.body); // Add this line to log the received data
+    const { content, receiver_id } = await messageSchema.validateAsync(req.body); // Validate request body
 
+    // Find the receiver user by ID
     const receiver = await User.findByPk(receiver_id);
     if (!receiver) {
-      return res.status(404).json({ message: 'Receiver not found' });
+      return res.status(404).json({ message: 'Receiver not found' }); // Return 404 if receiver not found
     }
 
-    const newMessage = await Message.create({
-      content,
-      sender_id: req.user.id,
-      receiver_id,
-    });
-
-    // Emit event via Socket.IO
-    const io = req.app.get('socketio');
-    io.emit('receive_message', newMessage);
-
-    res.status(201).json({ message: 'Message sent successfully', newMessage });
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-});
-
-router.get('/', validateToken, async (req, res) => {
-  try {
-    const messages = await Message.findAll({
+    // Find or create a chat room for the two users
+    const [chatRoom] = await ChatRoom.findOrCreate({
       where: {
         [Op.or]: [
-          { sender_id: req.user.id },
-          { receiver_id: req.user.id },
-        ],
+          { user1_id: req.user.userID, user2_id: receiver_id },
+          { user1_id: receiver_id, user2_id: req.user.userID }
+        ]
       },
-      include: [
-        { model: User, as: 'sender', attributes: ['id', 'username'] },
-        { model: User, as: 'receiver', attributes: ['id', 'username'] },
-      ],
-      order: [['createdAt', 'DESC']],
-    });
-
-    const chats = [];
-
-    // Group messages by chat
-    messages.forEach((message) => {
-      const chat = chats.find(
-        (chat) =>
-          chat.receiver.id === message.receiver_id ||
-          chat.receiver.id === message.sender_id
-      );
-      if (chat) {
-        chat.messages.push(message);
-      } else {
-        chats.push({
-          id: message.receiver_id,
-          receiver: {
-            id: message.receiver_id,
-            username: message.receiver_id === req.user.id ? message.sender.username : message.receiver.username,
-          },
-          messages: [message],
-        });
+      defaults: {
+        user1_id: req.user.userID,
+        user2_id: receiver_id
       }
     });
 
-    res.json(chats);
+    // Create a new message
+    const newMessage = await Message.create({
+      content,
+      sender_id: req.user.userID, // Sender ID is obtained from the validated token
+      receiver_id,
+      room_id: chatRoom.room_id // Associate the message with the chat room
+    });
+
+    // Emit event via Socket.IO
+    const room = chatRoom.room_id; // Define room name based on chat room ID
+    const io = req.app.get('socketio'); // Get Socket.IO instance from the app
+    io.to(room).emit('receive_message', newMessage); // Emit message to the room
+
+    res.status(201).json({ message: 'Message sent successfully', newMessage }); // Respond with the new message
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error('Error creating message:', error); // Add this line to log the error
+    res.status(400).json({ message: error.message }); // Return 400 if validation fails
   }
 });
 
-router.get('/conversation/:receiverId', validateToken, async (req, res) => {
-  const { receiverId } = req.params;
-
+// GET / API to get all messages for the authenticated user
+router.get('/', validateToken, async (req, res) => {
   try {
-    const messages = await Message.findAll({
+    const chatRooms = await ChatRoom.findAll({
       where: {
         [Op.or]: [
-          { sender_id: req.user.id, receiver_id: receiverId },
-          { sender_id: receiverId, receiver_id: req.user.id }
+          { user1_id: req.user.userID },
+          { user2_id: req.user.userID }
         ]
       },
       include: [
-        { model: User, as: 'sender', attributes: ['id', 'username'] },
-        { model: User, as: 'receiver', attributes: ['id', 'username'] }
+        {
+          model: User,
+          as: 'user1',
+          attributes: ['userID', 'username']
+        },
+        {
+          model: User,
+          as: 'user2',
+          attributes: ['userID', 'username']
+        },
+        {
+          model: Message,
+          include: [
+            { model: User, as: 'sender', attributes: ['userID', 'username'] },
+            { model: User, as: 'receiver', attributes: ['userID', 'username'] }
+          ]
+        }
       ],
-      order: [['createdAt', 'ASC']]
+      order: [['created_at', 'DESC']]
     });
 
-    res.json(messages);
+    res.json(chatRooms); // Respond with the list of chat rooms and their messages
   } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message });
+    res.status(500).json({ message: error.message }); // Return 500 if an error occurs
   }
 });
 
-module.exports = router;
+// GET /conversation/:chatRoomId API to get conversation with a specific chat room
+router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
+  const { chatRoomId } = req.params; // Get chat room ID from request parameters
+
+  try {
+    const chatRoom = await ChatRoom.findOne({
+      where: { room_id: chatRoomId },
+      include: [
+        {
+          model: Message,
+          include: [
+            { model: User, as: 'sender', attributes: ['userID', 'username'] },
+            { model: User, as: 'receiver', attributes: ['userID', 'username'] }
+          ]
+        },
+        { model: User, as: 'user1', attributes: ['userID', 'username'] },
+        { model: User, as: 'user2', attributes: ['userID', 'username'] }
+      ],
+      order: [[{ model: Message }, 'createdAt', 'ASC']]
+    });
+
+    if (!chatRoom) {
+      return res.status(404).json({ error: 'Chat room not found' });
+    }
+
+    res.json(chatRoom); // Respond with the chat room including messages and users
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message }); // Return 500 if an error occurs
+  }
+});
+
+module.exports = router; // Export the router

@@ -1,0 +1,33 @@
+// Session.js
+module.exports = (sequelize, DataTypes) => {
+    const Session = sequelize.define("Session", {
+        session_id: {
+            type: DataTypes.STRING(255),
+            primaryKey: true
+        },
+        user_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: 'Users',
+                key: 'userID'
+            }
+        },
+        created_at: {
+            type: DataTypes.DATE,
+            defaultValue: DataTypes.NOW
+        },
+        expires_at: {
+            type: DataTypes.DATE
+        }
+    }, {
+        tableName: 'Sessions',
+        timestamps: false
+    });
+
+    Session.associate = models => {
+        Session.belongsTo(models.User, { foreignKey: 'user_id' });
+    };
+
+    return Session;
+};
