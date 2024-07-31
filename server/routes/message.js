@@ -8,12 +8,12 @@ const Joi = require('joi');
 
 // Define schema for message validation using Joi
 const messageSchema = Joi.object({
-  content: Joi.string().required(), // Content must be a string and is required
-  receiver_id: Joi.number().integer().required(), // Receiver ID must be an integer and is required for creating messages
+  content: Joi.string().required(), 
+  receiver_id: Joi.number().integer().required(), 
 });
 
 const updateMessageSchema = Joi.object({
-  content: Joi.string().required(), // Content must be a string and is required for updating messages
+  content: Joi.string().required(), 
 });
 
 // POST / API to send a message
@@ -90,7 +90,7 @@ router.delete('/:id', validateToken, async (req, res) => {
 // PUT /:id API to update a message
 router.put('/:id', validateToken, async (req, res) => {
   try {
-    const { content } = await updateMessageSchema.validateAsync(req.body); // Validate request body
+    const { content } = await updateMessageSchema.validateAsync(req.body); 
 
     const message = await Message.findByPk(req.params.id);
     if (!message) {
@@ -148,15 +148,15 @@ router.get('/', validateToken, async (req, res) => {
       order: [['created_at', 'DESC']],
     });
 
-    res.json(chatRooms); // Respond with the list of chat rooms and their messages
+    res.json(chatRooms); 
   } catch (error) {
-    res.status(500).json({ message: error.message }); // Return 500 if an error occurs
+    res.status(500).json({ message: error.message }); 
   }
 });
 
 // GET /conversation/:chatRoomId API to get conversation with a specific chat room
 router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
-  const { chatRoomId } = req.params; // Get chat room ID from request parameters
+  const { chatRoomId } = req.params; 
 
   try {
     const chatRoom = await ChatRoom.findOne({
@@ -179,10 +179,10 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
       return res.status(404).json({ error: 'Chat room not found' });
     }
 
-    res.json(chatRoom); // Respond with the chat room including messages and users
+    res.json(chatRoom); 
   } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message }); // Return 500 if an error occurs
+    res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message }); 
   }
 });
 
-module.exports = router; // Export the router
+module.exports = router; 
