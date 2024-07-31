@@ -1,12 +1,12 @@
-const bcrypt = require('bcrypt'); // Import bcrypt for hashing passwords
-const { User, Session, UserDetails } = require('../models'); // Import User, Session, and UserDetails models
-const express = require('express'); // Import Express framework
-const router = express.Router(); // Create a new router instance
-const Joi = require('joi'); // Import Joi for input validation
-const jwt = require('jsonwebtoken'); // Import JWT for token generation
-const { validateToken } = require('../middlewares/auth'); // Import token validation middleware
-const { sendVerificationEmail } = require('../middlewares/emailservice'); // Import email service for sending verification emails
-const { sequelize } = require('../models'); // Import sequelize for transaction management
+const bcrypt = require('bcrypt'); 
+const { User, Session, UserDetails } = require('../models'); 
+const express = require('express'); 
+const router = express.Router(); 
+const Joi = require('joi'); 
+const jwt = require('jsonwebtoken'); 
+const { validateToken } = require('../middlewares/auth'); 
+const { sendVerificationEmail } = require('../middlewares/emailservice'); 
+const { sequelize } = require('../models'); 
 
 // Define the registration schema using Joi
 const registrationSchema = Joi.object({
@@ -111,12 +111,11 @@ router.post('/login', async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error during login:', error); // Add detailed error logging
+        console.error('Error during login:', error); 
         res.status(500).json({ message: error.message });
     }
 });
 
-// Register route
 router.post('/register', async (req, res) => {
     const transaction = await sequelize.transaction();
     try {
@@ -181,7 +180,7 @@ router.post('/register', async (req, res) => {
             const errorMessages = error.details.map(detail => detail.message);
             res.status(400).json({ message: 'Validation error', errors: errorMessages });
         } else {
-            console.error('Error during registration:', error); // Add detailed error logging
+            console.error('Error during registration:', error); 
             // Handle other errors
             res.status(500).json({ message: error.message });
         }
@@ -210,9 +209,9 @@ router.get('/', validateToken, async (req, res) => {
 
         res.json(users);
     } catch (error) {
-        console.error('Error fetching users:', error); // Add detailed error logging
+        console.error('Error fetching users:', error); 
         res.status(500).json({ message: error.message });
     }
 });
 
-module.exports = router; // Export the router
+module.exports = router; 
