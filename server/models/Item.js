@@ -42,7 +42,9 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: DataTypes.NOW,
       allowNull: false
     }
-  }, {});
+  }, {
+    tableName: 'Items'
+  });
 
   return Item;
 };

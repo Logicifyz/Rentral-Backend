@@ -1,4 +1,4 @@
-
+// index.js
 require('dotenv').config();
 
 const db = require('./models');
@@ -24,7 +24,6 @@ app.use(bodyParser.json());
 // Enable CORS for all origins
 app.use(cors());
 
-
 // Routes
 const userRouter = require('./routes/user');
 app.use('/api', userRouter);
@@ -47,8 +46,11 @@ app.use('/api', fileUploadRouter);
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 
-const reportRouter = require("./routes/report")
+const reportRouter = require("./routes/report");
 app.use("/report", reportRouter);
+
+const orderRouter = require("./routes/order");
+app.use("/orders", orderRouter);
 
 const port = process.env.APP_PORT || 3001; // Provide a default port
 
@@ -61,5 +63,3 @@ sequelize.sync({ alter: true })
   .catch(err => {
     console.error('Unable to connect to the database:', err);
   });
-
-
