@@ -4,6 +4,7 @@ const path = require('path');
 const Sequelize = require('sequelize');
 const basename = path.basename(__filename);
 const db = {};
+
 require('dotenv').config();
 
 // Create sequelize instance using config
@@ -17,6 +18,7 @@ let sequelize = new Sequelize(
     timezone: '+08:00'
   }
 );
+
 
 fs
   .readdirSync(__dirname)

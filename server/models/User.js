@@ -59,13 +59,21 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
-  User.associate = (models) => {
-    User.hasOne(models.UserDetails, {
-      foreignKey: "userID",
-      onDelete: "CASCADE",
-      as: "details",
-    });
-  };
+
+    User.associate = models => {
+        User.hasOne(models.UserDetails, {
+            foreignKey: 'userID',
+            onDelete: 'CASCADE',
+            as: "details",
+        });
+
+        User.hasMany(models.Message, { foreignKey: 'sender_id' });
+        User.hasMany(models.Message, { foreignKey: 'receiver_id' });
+        User.hasMany(models.Session, { foreignKey: 'user_id' });
+        User.hasMany(models.ChatRoom, { as: 'user1', foreignKey: 'user1_id' });
+        User.hasMany(models.ChatRoom, { as: 'user2', foreignKey: 'user2_id' });
+    };
+
 
   return User;
 };

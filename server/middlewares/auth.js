@@ -1,19 +1,21 @@
 const { verify } = require('jsonwebtoken');
 require('dotenv').config();
 
-JWT_SECRET = process.env.JWT_SECRET;
+// Middleware function to validate JWT token
 const validateToken = (req, res, next) => {
     try {
         const accessToken = req.header("Authorization").split(" ")[1];
         if (!accessToken) {
-            return res.sendStatus(401);
+            // If the token format is invalid, respond with 401 Unauthorized
+            return res.status(401).json({ message: 'Access Denied: Invalid Token Format' });
         }
         const payload = verify(accessToken, process.env.JWT_SECRET);
         req.user = payload;
         return next();
     }
     catch (err) {
-        return res.json({ message: err.message })   ;
+        return res.json({ message: err.message });
     }
-}
-module.exports = { validateToken };
+};
+
+module.exports = { validateToken }; // Export the validateToken middleware function
