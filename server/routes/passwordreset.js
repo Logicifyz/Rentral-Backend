@@ -1,9 +1,12 @@
+// routes/auth.js (or wherever you handle authentication)
 const express = require('express');
 const router = express.Router();
 const { User } = require('../models');
 const { sendPasswordResetEmail } = require('../middlewares/emailservice');
 const bcrypt = require('bcrypt');
 const Joi = require('joi');
+const crypto = require('crypto');
+const { Op } = require('sequelize'); // Import Op from sequelize
 
 const resetPasswordSchema = Joi.object({
     newPassword: Joi.string().min(8).required().messages({
@@ -21,47 +24,40 @@ router.post('/forgotpassword', async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        await sendPasswordResetEmail(user);
-        res.status(200).json({ message: 'Password reset verification code sent successfully' });
+        // Generate a reset token and set an expiry time
+        const resetToken = crypto.randomBytes(32).toString('hex');
+        const tokenExpiry = Date.now() + 3600000; // 1 hour from now
+
+        user.resetToken = resetToken;
+        user.tokenExpiry = tokenExpiry;
+        await user.save();
+
+        // Send the reset email
+        await sendPasswordResetEmail(user, resetToken);
+        res.status(200).json({ message: 'Password reset email sent successfully' });
     } catch (error) {
         console.error('Error initiating password reset:', error);
         res.status(500).json({ message: 'Failed to initiate password reset' });
     }
 });
 
-// Endpoint for verifying the code
-router.post('/verifyresetcode', async (req, res) => {
-    try {
-        const { email, code } = req.body;
-        const user = await User.findOne({ where: { email } });
-        
-
-        if (!user || user.resetVerificationCode !== code) {
-            return res.status(400).json({ message: 'Invalid verification code' });
-        }
-
-        res.status(200).json({ message: 'Verification code is valid' });
-    } catch (error) {
-        console.error('Error verifying reset code:', error);
-        res.status(500).json({ message: 'Failed to verify reset code' });
-    }
-});
-
 // Endpoint for resetting the password
 router.post('/resetpassword', async (req, res) => {
     try {
-        const { email, newPassword } = req.body;
-        const user = await User.findOne({ where: { email } });
+        const { token, newPassword } = req.body;
+
+        const user = await User.findOne({ where: { resetToken: token, tokenExpiry: { [Op.gt]: Date.now() } } });
 
         await resetPasswordSchema.validateAsync({ newPassword }, { abortEarly: false });
 
         if (!user) {
-            return res.status(404).json({ message: 'User not found' });
+            return res.status(400).json({ message: 'Invalid or expired reset token' });
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         user.password = hashedPassword;
-        user.resetVerificationCode = null;
+        user.resetToken = null;
+        user.tokenExpiry = null;
         await user.save();
 
         res.status(200).json({ message: 'Password reset successfully' });

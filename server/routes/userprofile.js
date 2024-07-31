@@ -55,7 +55,6 @@ const updateProfileSchema = Joi.object({
     });
 
 router.get('/profile', validateToken, async (req, res) => {
-    console.log("req email: ",req.user.email)
     try {
         const userDetails = await UserDetails.findOne({
             where: { userID: req.user.userID }
@@ -63,7 +62,6 @@ router.get('/profile', validateToken, async (req, res) => {
         const user = await User.findOne({
             where: { userID: req.user.userID }
         });
-        console.log("userDetails: ",userDetails)
         if (!userDetails) {
             return res.status(404).json({ message: 'User profile not found' });
         }

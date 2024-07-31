@@ -24,6 +24,7 @@ app.use(bodyParser.json());
 // Enable CORS for all origins
 app.use(cors());
 
+
 // Routes
 const userRouter = require('./routes/user');
 app.use('/api', userRouter);
@@ -36,6 +37,13 @@ app.use('/api', verificationRouter);
 
 const passwordResetRouter = require('./routes/passwordreset');
 app.use('/api', passwordResetRouter);
+
+const changePasswordRouter = require('./routes/changepassword');
+app.use('/api', changePasswordRouter);
+
+const fileUploadRouter = require('./routes/fileupload');
+app.use('/api', fileUploadRouter);
+
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 

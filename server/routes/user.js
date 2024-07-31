@@ -8,6 +8,8 @@ const { validateToken } = require('../middlewares/auth');
 const { sendVerificationEmail } = require('../middlewares/emailservice');
 const { UserDetails } = require('../models');
 const { sequelize } = require('../models');
+const LOCKOUT_DURATION = 60000; // 1 minute
+const LOCKOUT_THRESHOLD = 3;
 
 const registrationSchema = Joi.object({
     email: Joi.string().email().required().messages({
@@ -55,52 +57,67 @@ const registrationSchema = Joi.object({
 
 router.post('/login', async (req, res) => {
     try {
-        const { email, password } = req.body;
-
-        const user = await User.findOne({
-            where: { email }
-        });
-        if (!user) {
-            res.status(401).json({ message: 'Invalid email or password' });
-            return;
+      const { email, password } = req.body;
+      const user = await User.findOne({ where: { email } });
+  
+      if (!user) {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+  
+      // Check if the account is locked
+      if (user.lockoutUntil && user.lockoutUntil > new Date()) {
+        return res.status(403).json({ message: 'Account is locked. Try again later.' });
+      }
+  
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isPasswordValid) {
+        user.failedLoginAttempts += 1;
+  
+        if (user.failedLoginAttempts >= LOCKOUT_THRESHOLD) {
+          user.lockoutUntil = new Date(Date.now() + LOCKOUT_DURATION);
+          user.failedLoginAttempts = 0;
         }
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-        if (!isPasswordValid) {
-            res.status(401).json({ message: 'Invalid email or password' });
-            return;
-        }
-
-        let user_info = {
-            userID: user.userID,
-            email: user.email,
-            username: user.username,
-            role: user.role,
-            verified: user.verified
-        }
-
-        if (!user.verified) {
-            await sendVerificationEmail(user);
-            console.log('User verification status:', user.verified);            
-        }
-
-
-        const token = jwt.sign(
-            { userID: user.userID, email: user.email, username: user.username, role: user.role},
-            process.env.JWT_SECRET,
-            { expiresIn: '1h' }
-        );
-
-        res.status(200).json({
-            token: token,
-            message: 'Login successful',
-            user: user_info
-        });
-
+  
+        await user.save();
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+  
+      // Reset failed login attempts on successful login
+      user.lockoutUntil = null;
+      user.failedLoginAttempts = 0;
+      user.lockoutUntil = null;
+      await user.save();
+  
+      let user_info = {
+        userID: user.userID,
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        verified: user.verified
+      };
+  
+      if (!user.verified) {
+        await sendVerificationEmail(user);
+      }
+  
+      const token = jwt.sign(
+        { userID: user.userID, email: user.email, username: user.username, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: '1h' }
+      );
+  
+      res.status(200).json({
+        token: token,
+        message: 'Login successful',
+        user: user_info
+      });
+  
     } catch (error) {
-        res.status(500).json({ message: (error.message) });
+      res.status(500).json({ message: error.message });
     }
-});
-
+  });
+  
+  
 router.post('/register', async (req, res) => {
     const transaction = await sequelize.transaction();
     try {
@@ -108,14 +125,25 @@ router.post('/register', async (req, res) => {
         const data = await registrationSchema.validateAsync(req.body, { abortEarly: false });
 
         // Destructure the validated data
-        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio} = data;
+        const { email, username, password, birthdate, gender, community, phoneNumber, firstName, lastName, bio } = data;
 
-        let user = await User.findOne({
+        // Check if the email already exists
+        let existingUser = await User.findOne({
             where: { email },
             transaction
         });
-        if (user) {
+        if (existingUser) {
             res.status(400).json({ message: "Email already exists." });
+            return;
+        }
+
+        // Check if the username already exists
+        let existingUsername = await User.findOne({
+            where: { username },
+            transaction
+        });
+        if (existingUsername) {
+            res.status(400).json({ message: "Username already exists." });
             return;
         }
 
@@ -137,7 +165,7 @@ router.post('/register', async (req, res) => {
             lastName,
             bio,
         }, { transaction });
-        
+
         // Commit the transaction
         await transaction.commit();
 
@@ -146,11 +174,12 @@ router.post('/register', async (req, res) => {
             email: newUser.email,
             username: newUser.username,
             role: newUser.role
-        };  
+        };
+
         // Respond with success message
         res.status(201).json({
             message: `User with email ${newUser.email} registered successfully.`,
-            user: {userInfo}
+            user: { userInfo }
         });
     } catch (error) {
         // Rollback the transaction in case of an error
@@ -166,6 +195,7 @@ router.post('/register', async (req, res) => {
         }
     }
 });
+
 
 router.get("/auth", validateToken, (req, res) => {
     let userInfo = {
