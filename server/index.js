@@ -1,7 +1,9 @@
 const express = require('express');
 const cors = require('cors');
 const { Sequelize } = require('sequelize');
-const review = require('./routes/review');
+const items = require('./routes/items');
+const reviews = require('./routes/reviews');
+const users = require('./routes/user');
 const path = require('path');
 const fs = require('fs');
 
@@ -26,7 +28,9 @@ app.use(express.json());
 app.use('/uploads', express.static(uploadsDir));
 
 // Routes
-app.use('/api/reviews', review);
+app.use('/api/items', items)
+app.use('/api/reviews', reviews);
+app.use('/api/users', users);
 
 // Start server
 sequelize.sync().then(() => {

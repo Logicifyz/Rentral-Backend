@@ -1,22 +1,19 @@
 module.exports = (sequelize, DataTypes) => {
     const Review = sequelize.define("Review", {
-        id: {
+        reviewID: {
             type: DataTypes.INTEGER,
             primaryKey: true,
             autoIncrement: true,
             allowNull: false
         },
-        reviewer_id: {
+        userID: {
             type: DataTypes.INTEGER,
             allowNull: false,
         },
-        reviewed_id: {
-            type: DataTypes.INTEGER,
+        listing_id: {
+            type: DataTypes.UUID,
+            defaultvalues: DataTypes.UUIDV4,
             allowNull: false,
-        },
-        reviewed_type: {
-            type: DataTypes.STRING(50),
-            allowNull: false
         },
         rating: {
             type: DataTypes.INTEGER,
