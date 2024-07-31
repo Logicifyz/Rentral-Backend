@@ -1,54 +1,55 @@
-const express = require('express');
-const bodyParser = require('body-parser');
-const cors = require('cors');
+require('dotenv').config();
 const db = require('./models');
+const cors = require('cors');
+const express = require('express');
+const path = require('path'); // Import the path module
+const bodyParser = require('body-parser');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
-require('dotenv').config();
+const itemRoutes = require('./routes/items');
+const userRouter = require('./routes/user');
+const messageRouter = require('./routes/message');
+const passwordResetRouter = require('./routes/passwordreset');
+const changePasswordRouter = require('./routes/changepassword');
+const fileUploadRouter = require('./routes/fileupload');
+const reportRouter = require('./routes/report');
+const orderRouter = require('./routes/order');
+const webSocketAuth = require('./middlewares/websocketauth');
 
 const app = express();
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:3000',
+    origin: process.env.CLIENT_URL || 'http://localhost:3001',
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true,
   },
 });
 
+app.use(cors());
 app.use(bodyParser.json());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3000',
+  origin: process.env.CLIENT_URL || 'http://localhost:3001',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true,
 }));
 
 const port = process.env.APP_PORT || 3001;
 
-async function syncDatabaseAndStartServer() {
-  try {
-    await db.sequelize.sync({ alter: true });
-    console.log('Database synchronized successfully');
-
-    server.listen(port, () => {
-      console.log(`Server running on http://localhost:${port}`);
-    });
-  } catch (err) {
-    console.error('Unable to synchronize the database:', err);
-  }
-}
-
-syncDatabaseAndStartServer();
-
-app.set('socketio', io);
-
-const userRouter = require('./routes/user');
-const messageRouter = require('./routes/message');
-
+// Routes
 app.use('/api/users', userRouter);
 app.use('/api/messages', messageRouter);
-
-const webSocketAuth = require('./middlewares/websocketauth');
+app.use('/api', passwordResetRouter);
+app.use('/api', changePasswordRouter);
+app.use('/api', fileUploadRouter);
+app.use('/items', itemRoutes);
+app.use('/user', userRouter);
+app.use('/report', reportRouter);
+app.use('/orders', orderRouter);
 
 const onlineUsers = new Map();
 
@@ -80,5 +81,22 @@ io.use(webSocketAuth).on('connection', (socket) => {
     updateOnlineUsers();
   });
 });
+
+app.set('socketio', io);
+
+async function syncDatabaseAndStartServer() {
+  try {
+    await db.sequelize.sync({ alter: true });
+    console.log('Database synchronized successfully');
+
+    server.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  } catch (err) {
+    console.error('Unable to synchronize the database:', err);
+  }
+}
+
+syncDatabaseAndStartServer();
 
 module.exports = app;
