@@ -1,10 +1,36 @@
 const express = require('express');
 const router = express.Router();
-const { Order } = require('../models');
+const Joi = require('joi');
+const { Order, User } = require('../models');
+
+const orderSchema = Joi.object({
+    orderId: Joi.number().integer().positive().optional(),
+    customerId: Joi.number().integer().positive().required(),
+    products: Joi.array().items(
+        Joi.object({
+            productId: Joi.number().integer().positive().required(),
+            quantity: Joi.number().integer().positive().required()
+        })
+    ).required(),
+    category: Joi.string().max(100).required(),
+    orderDateTime: Joi.date().default(Date.now),
+    status: Joi.string().valid('Active', 'Completed', 'Cancelled').default('Active'),
+    orderComments: Joi.string().allow(null, '')
+});
 
 // Create a new order
 router.post('/', async (req, res) => {
     try {
+        const { error } = orderSchema.validate(req.body);
+        if (error) {
+            return res.status(400).json({ message: "Validation error", error: error.details[0].message });
+        }
+
+        const user = await User.findByPk(req.body.customerId);
+        if (!user) {
+            return res.status(400).json({ message: "Customer ID not found" });
+        }
+
         const newOrder = await Order.create(req.body);
         res.status(201).json(newOrder);
     } catch (error) {
@@ -36,9 +62,51 @@ router.get('/:id', async (req, res) => {
     }
 });
 
+// Update status
+router.patch('/:id', async (req, res) => {
+    try {
+        const { status } = req.body;
+        const order = await Order.findByPk(req.params.id);
+        if (order) {
+            await order.update({ status });
+            res.status(200).json(order);
+        } else {
+            res.status(404).json({ message: "Order not found" });
+        }
+    } catch (error) {
+        res.status(500).json({ message: "Error updating order status", error: error.message });
+    }
+});
+
+// Add comments to order
+router.patch('/:id/comments', async (req, res) => {
+    try {
+        const { orderComments } = req.body;
+        const order = await Order.findByPk(req.params.id);
+        if (order) {
+            await order.update({ orderComments });
+            res.status(200).json(order);
+        } else {
+            res.status(404).json({ message: "Order not found" });
+        }
+    } catch (error) {
+        res.status(500).json({ message: "Error updating order comments", error: error.message });
+    }
+});
+
 // Update an order
 router.put('/:id', async (req, res) => {
     try {
+        const { error } = orderSchema.validate(req.body);
+        if (error) {
+            return res.status(400).json({ message: "Validation error", error: error.details[0].message });
+        }
+
+        const user = await User.findByPk(req.body.customerId);
+        if (!user) {
+            return res.status(400).json({ message: "Customer ID not found" });
+        }
+
         const [updated] = await Order.update(req.body, {
             where: { orderId: req.params.id }
         });

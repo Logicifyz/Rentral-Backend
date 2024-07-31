@@ -42,5 +42,16 @@ module.exports = (sequelize, DataTypes) => {
         tableName: 'Users'
     });
 
-    return User;
-}
+    User.associate = models => {
+        User.hasMany(models.Order, {
+            foreignKey: 'customerId',
+            onDelete: 'CASCADE'
+        });
+        User.hasOne(models.UserDetails, {
+            foreignKey: 'userID',
+            onDelete: 'CASCADE'
+        });
+    };
+
+    return User;
+};

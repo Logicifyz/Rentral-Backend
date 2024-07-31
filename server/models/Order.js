@@ -35,5 +35,13 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         tableName: 'Orders'
     });
+
+    Order.associate = models => {
+        Order.belongsTo(models.User, {
+            foreignKey: 'customerId',
+            onDelete: 'CASCADE'
+        });
+    };
+
     return Order;
-}
+};
