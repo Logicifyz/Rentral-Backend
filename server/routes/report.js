@@ -5,10 +5,10 @@ const { Report } = require('../models');
 // Create a report
 router.post('/', async (req, res) => {
     try {
-        const { listingId, userId, reason, description } = req.body;
+        const { listingId, userID, reason, description } = req.body;
         const newReport = await Report.create({
             listingId,
-            userId,
+            userID,
             reason,
             description,
             date: new Date(), // Automatically set by Sequelize due to defaultValue: DataTypes.NOW
