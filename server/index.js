@@ -1,10 +1,22 @@
-const express = require('express');
-const bodyParser = require('body-parser');
-const cors = require('cors');
+
 require('dotenv').config();
 
-const app = express();
 const db = require('./models');
+
+const cors = require('cors');
+const express = require('express');
+const path = require('path'); // Import the path module
+const bodyParser = require('body-parser');
+const { sequelize } = require('./models'); // Adjust the import path as necessary
+const itemRoutes = require('./routes/items');
+
+const app = express();
+
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Middleware
 app.use(bodyParser.json());
@@ -12,17 +24,6 @@ app.use(bodyParser.json());
 // Enable CORS for all origins
 app.use(cors());
 
-// Sync Database
-db.sequelize.sync({ alter: true })
-  .then(() => {
-    const port = process.env.APP_PORT || 3001;
-    app.listen(port, () => {
-      console.log(`Server running on http://localhost:${port}`);
-    });
-  })
-  .catch((err) => {
-    console.error('Unable to connect to the database:', err);
-  });
 
 // Routes
 const userRouter = require('./routes/user');
@@ -42,3 +43,23 @@ app.use('/api', changePasswordRouter);
 
 const fileUploadRouter = require('./routes/fileupload');
 app.use('/api', fileUploadRouter);
+
+app.use('/items', itemRoutes);
+app.use('/user', userRouter);
+
+const reportRouter = require("./routes/report")
+app.use("/report", reportRouter);
+
+const port = process.env.APP_PORT || 3001; // Provide a default port
+
+sequelize.sync({ alter: true })
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  })
+  .catch(err => {
+    console.error('Unable to connect to the database:', err);
+  });
+
+
