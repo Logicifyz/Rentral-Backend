@@ -2,17 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { Item, Review } = require('../models');
 
-// Middleware for validating the item data (if needed)
-const validateItem = (req, res, next) => {
-  const { image } = req.body;
-  if (image && !/^data:image\/[a-z]+;base64,/.test(image)) {
-    return res.status(400).json({ message: 'Invalid image format' });
-  }
-  next();
-};
-
 // Get all items
-router.get('/items', async (req, res) => {
+router.get('/', async (req, res) => {
   try {
     const items = await Item.findAll({
       include: [Review]
@@ -24,9 +15,9 @@ router.get('/items', async (req, res) => {
 });
 
 // Get a single item
-router.get('/items/:listingID', async (req, res) => {
+router.get('/:listing_id', async (req, res) => {
   try {
-    const item = await Item.findByPk(req.params.listingID, {
+    const item = await Item.findByPk(req.params.listing_id, {
       include: [Review]
     });
     if (item) {
@@ -40,12 +31,9 @@ router.get('/items/:listingID', async (req, res) => {
 });
 
 // Create a new item
-router.post('/items', validateItem, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
-    const newItem = await Item.create({
-      ...req.body,
-      image: req.body.image // This should be the base64 string
-    });
+    const newItem = await Item.create(req.body);
     res.status(201).json(newItem);
   } catch (error) {
     res.status(400).json({ message: 'Error creating item', error: error.message });
@@ -53,28 +41,16 @@ router.post('/items', validateItem, async (req, res) => {
 });
 
 // Update an item
-router.put('/items/:listingID', validateItem, async (req, res) => {
+router.put('/:listing_id', async (req, res) => {
   try {
-    const item = await Item.findByPk(req.params.listingID);
-
-    if (!item) {
-      return res.status(404).json({ message: 'Item not found' });
-    }
-
-    const [updated] = await Item.update({
-      ...req.body,
-      image: req.body.image // This should be the base64 string
-    }, {
-      where: { listing_id: req.params.listingID }
+    const [updated] = await Item.update(req.body, {
+      where: { listing_id: req.params.listing_id }
     });
-
     if (updated) {
-      const updatedItem = await Item.findByPk(req.params.listingID, {
-        include: [Review]
-      });
+      const updatedItem = await Item.findByPk(req.params.listing_id);
       res.json(updatedItem);
     } else {
-      res.status(400).json({ message: 'Item update failed' });
+      res.status(404).json({ message: 'Item not found' });
     }
   } catch (error) {
     res.status(400).json({ message: 'Error updating item', error: error.message });
@@ -82,18 +58,18 @@ router.put('/items/:listingID', validateItem, async (req, res) => {
 });
 
 // Delete an item
-router.delete('/items/:listingID', async (req, res) => {
+router.delete('/:listing_id', async (req, res) => {
   try {
     const deleted = await Item.destroy({
-      where: { listing_id: req.params.listingID }
+      where: { listing_id: req.params.listing_id }
     });
     if (deleted) {
       res.status(204).send();
     } else {
-      res.status(404).json({ message: "Item not found" });
+      res.status(404).json({ message: 'Item not found' });
     }
   } catch (error) {
-    res.status(500).json({ message: "Error deleting item", error: error.message });
+    res.status(500).json({ message: 'Error deleting item', error: error.message });
   }
 });
 

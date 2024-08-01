@@ -47,9 +47,7 @@ router.put('/:userID', async (req, res) => {
       where: { userID: req.params.userID }
     });
     if (updated) {
-      const updatedUser = await User.findByPk(req.params.userID, {
-        include: [Review]
-      });
+      const updatedUser = await User.findByPk(req.params.userID);
       res.json(updatedUser);
     } else {
       res.status(404).json({ message: "User not found" });
