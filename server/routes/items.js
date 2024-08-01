@@ -3,7 +3,8 @@ const { Item } = require('../models');
 const multer = require('multer');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth'); // Middleware to validate token
-
+const { UserDetails } = require('../models'); // Import the UserDetails model
+const { User } = require('../models'); // Import the User model
 // Configure multer for file uploads
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
@@ -12,13 +13,11 @@ const upload = multer({ storage: storage });
 router.get('/user', validateToken, async (req, res) => {
   try {
     const userID = req.user.userID; // Get the user ID from the token
-    console.log('Fetching items for user ID:', userID); // Log the user ID
 
     const items = await Item.findAll({
       where: { userID: userID }
     });
 
-    console.log('Items fetched from database:', items); // Log the fetched items
     res.json(items);
   } catch (err) {
     console.error('Error fetching items:', err); // Log the detailed error
@@ -60,6 +59,45 @@ router.get('/all', async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+
+
+router.post('/itemOwner', async (req, res) => {
+  console.log('Received request to fetch item owner');
+  try {
+    const { userID } = req.body;
+    console.log('Fetching item owner for user ID:', userID);
+
+    if (!userID) {
+      return res.status(400).json({ message: 'User ID is required' });
+    }
+
+    // Fetch the user details using the userID
+    const userdetails = await UserDetails.findByPk(userID);
+    const user = await User.findOne({ where: { userID } });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Convert the profile picture to base64 if it exists
+    let profilePicBase64 = null;
+    if (userdetails && userdetails.profilePic) {
+      profilePicBase64 = `data:image/png;base64,${userdetails.profilePic.toString('base64')}`;
+    }
+
+    // Return the necessary details
+    res.json({
+      userID: userdetails.userID,
+      username: user.username,
+      profilePic: profilePicBase64
+    });
+
+  } catch (err) {
+    console.error('Error fetching item owner:', err);
+    res.status(500).json({ message: err.message });
+  }
+});
+
 
 
 
