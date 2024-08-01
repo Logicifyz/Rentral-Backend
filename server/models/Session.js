@@ -2,7 +2,7 @@
 module.exports = (sequelize, DataTypes) => {
     const Session = sequelize.define("Session", {
         session_id: {
-            type: DataTypes.STRING(255),
+            type: DataTypes.STRING(500),
             primaryKey: true
         },
         user_id: {

@@ -14,6 +14,7 @@ const changePasswordRouter = require('./routes/changepassword');
 const fileUploadRouter = require('./routes/fileupload');
 const reportRouter = require('./routes/report');
 const orderRouter = require('./routes/order');
+const verificationRouter = require('./routes/verification'); 
 const webSocketAuth = require('./middlewares/websocketauth');
 
 const app = express();
@@ -50,6 +51,7 @@ app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 app.use('/report', reportRouter);
 app.use('/orders', orderRouter);
+app.use('/api', verificationRouter);
 
 const onlineUsers = new Map();
 
