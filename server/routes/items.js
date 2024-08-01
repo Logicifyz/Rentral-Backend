@@ -1,5 +1,5 @@
 const express = require('express');
-const { Item, Review } = require('../models');
+const { Item } = require('../models');
 const multer = require('multer');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth'); // Middleware to validate token
@@ -47,6 +47,7 @@ router.post('/otheruser', async (req, res) => {
   }
 });
 
+
 // GET all items
 router.get('/all', async (req, res) => {
   console.log('Received request to fetch all items');
@@ -60,21 +61,8 @@ router.get('/all', async (req, res) => {
   }
 });
 
-// GET a single item by listing_id
-router.get('/:listing_id', async (req, res) => {
-  try {
-    const item = await Item.findByPk(req.params.listing_id, {
-      include: [Review]
-    });
-    if (item) {
-      res.json(item);
-    } else {
-      res.status(404).json({ message: 'Item not found' });
-    }
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+
+
 
 // POST a new item
 router.post('/', upload.single('image'), validateToken, async (req, res) => {
@@ -89,6 +77,21 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 });
+
+// GET a single item by listing_id
+router.get('/:listing_id', async (req, res) => {
+  try {
+    const item = await Item.findByPk(req.params.listing_id);
+    if (item) {
+      res.json(item);
+    } else {
+      res.status(404).json({ message: 'Item not found' });
+    }
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 
 // PATCH (update) an item by listing_id
 router.patch('/:listing_id', validateToken, upload.single('image'), async (req, res) => {
@@ -113,6 +116,7 @@ router.patch('/:listing_id', validateToken, upload.single('image'), async (req, 
   }
 });
 
+
 // DELETE an item by listing_id
 router.delete('/:listing_id', validateToken, async (req, res) => {
   try {
@@ -128,5 +132,6 @@ router.delete('/:listing_id', validateToken, async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+
 
 module.exports = router;

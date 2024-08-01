@@ -1,12 +1,14 @@
 const bcrypt = require("bcrypt");
-const { User, Review, UserDetails, sequelize } = require('../models');
+const { User } = require("../models");
 const express = require("express");
 const router = express.Router();
 const Joi = require("joi");
 const jwt = require("jsonwebtoken");
 const { validateToken } = require("../middlewares/auth");
 const { sendVerificationEmail } = require("../middlewares/emailservice");
-
+const { UserDetails } = require("../models");
+const { sequelize } = require("../models");
+const { where } = require("sequelize");
 const LOCKOUT_DURATION = 60000; // 1 minute
 const LOCKOUT_THRESHOLD = 3;
 
@@ -54,74 +56,74 @@ const registrationSchema = Joi.object({
     "string.base": "Bio must be a string.",
   }),
 });
-
 router.post("/login", async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ where: { email } });
-
-    if (!user) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
-
-    // Check if the account is activated
-    if (!user.activation) {
-      return res.status(403).json({ message: "User account has been deactivated" });
-    }
-
-    // Check if the account is locked
-    if (user.lockoutUntil && user.lockoutUntil > new Date()) {
-      return res.status(403).json({ message: "Account is locked. Try again later." });
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      user.failedLoginAttempts += 1;
-
-      if (user.failedLoginAttempts >= LOCKOUT_THRESHOLD) {
-        user.lockoutUntil = new Date(Date.now() + LOCKOUT_DURATION);
-        user.failedLoginAttempts = 0;
+    try {
+      const { email, password } = req.body;
+      const user = await User.findOne({ where: { email } });
+  
+      if (!user) {
+        return res.status(401).json({ message: "Invalid email or password" });
       }
-
+  
+      // Check if the account is activated
+      if (!user.activation) {
+        return res.status(403).json({ message: "User account has been deactivated" });
+      }
+  
+      // Check if the account is locked
+      if (user.lockoutUntil && user.lockoutUntil > new Date()) {
+        return res.status(403).json({ message: "Account is locked. Try again later." });
+      }
+  
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isPasswordValid) {
+        user.failedLoginAttempts += 1;
+  
+        if (user.failedLoginAttempts >= LOCKOUT_THRESHOLD) {
+          user.lockoutUntil = new Date(Date.now() + LOCKOUT_DURATION);
+          user.failedLoginAttempts = 0;
+        }
+  
+        await user.save();
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+  
+      // Reset failed login attempts on successful login
+      user.lockoutUntil = null;
+      user.failedLoginAttempts = 0;
       await user.save();
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
-
-    // Reset failed login attempts on successful login
-    user.lockoutUntil = null;
-    user.failedLoginAttempts = 0;
-    await user.save();
-
-    let user_info = {
-      userID: user.userID,
-      email: user.email,
-      username: user.username,
-      role: user.role,
-      verified: user.verified,
-      activation: user.activation,
-    };
-
-    const token = jwt.sign(
-      {
+  
+      let user_info = {
         userID: user.userID,
         email: user.email,
         username: user.username,
         role: user.role,
+        verified: user.verified,
         activation: user.activation,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "1h" }
-    );
-
-    res.status(200).json({
-      token: token,
-      message: "Login successful",
-      user: user_info,
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
+      };
+  
+      const token = jwt.sign(
+        {
+          userID: user.userID,
+          email: user.email,
+          username: user.username,
+          role: user.role,
+          activation: user.activation,
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" }
+      );
+  
+      res.status(200).json({
+        token: token,
+        message: "Login successful",
+        user: user_info,
+      });
+    } catch (error) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+  
 
 router.post("/register", async (req, res) => {
   const transaction = await sequelize.transaction();
@@ -210,7 +212,7 @@ router.post("/register", async (req, res) => {
     // Respond with success message
     res.status(201).json({
       message: `User with email ${newUser.email} registered successfully.`,
-      user: userInfo,
+      user: { userInfo },
     });
   } catch (error) {
     // Rollback the transaction in case of an error
@@ -219,7 +221,9 @@ router.post("/register", async (req, res) => {
     if (error.isJoi) {
       // Handle validation errors
       const errorMessages = error.details.map((detail) => detail.message);
-      res.status(400).json({ message: "Validation error", errors: errorMessages });
+      res
+        .status(400)
+        .json({ message: "Validation error", errors: errorMessages });
     } else {
       // Handle other errors
       res.status(500).json({ message: error.message });
@@ -228,78 +232,82 @@ router.post("/register", async (req, res) => {
 });
 
 router.get("/users", async (req, res) => {
-  console.log("Fetching users...");
-  try {
-    const users = await User.findAll({
-      include: [
-        {
-          model: UserDetails,
-          as: "details",
-          attributes: [
-            "community",
-            "phoneNumber",
-            "firstName",
-            "lastName",
-            "birthdate",
-            "gender",
-          ],
-        },
-      ],
-    });
-
-    if (!users) {
-      console.log("No users found.");
-      return res.status(404).json({ message: "No users found" });
+    console.log("Fetching users...");
+    try {
+      const users = await User.findAll({
+        include: [
+          {
+            model: UserDetails,
+            as: "details",
+            attributes: [
+              "community",
+              "phoneNumber",
+              "firstName",
+              "lastName",
+              "birthdate",
+              "gender",
+            ],
+            // include other fields as needed
+          },
+        ],
+      });
+  
+      if (!users) {
+        console.log("No users found.");
+        return res.status(404).json({ message: "No users found" });
+      }
+  
+      console.log("Users found:", users.length);
+  
+      const combinedUsers = users.map((user) => {
+        return {
+          userID: user.userID,
+          username: user.username,
+          email: user.email,
+          role: user.role,
+          birthdate: user.details?.birthdate || null,
+          gender: user.details?.gender || null,
+          community: user.details?.community || null,
+          phoneNumber: user.details?.phoneNumber || null,
+          firstName: user.details?.firstName || null,
+          lastName: user.details?.lastName || null,
+          activation: user.activation,
+        };
+      });
+  
+      res.json(combinedUsers);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Internal Server Error" });
     }
-
-    console.log("Users found:", users.length);
-
-    const combinedUsers = users.map((user) => {
-      return {
-        userID: user.userID,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-        birthdate: user.details?.birthdate || null,
-        gender: user.details?.gender || null,
-        community: user.details?.community || null,
-        phoneNumber: user.details?.phoneNumber || null,
-        firstName: user.details?.firstName || null,
-        lastName: user.details?.lastName || null,
-        activation: user.activation,
-      };
-    });
-
-    res.json(combinedUsers);
-  } catch (error) {
-    console.error("Error fetching users:", error);
-    res.status(500).json({ message: "Internal Server Error" });
-  }
-});
+  });
+  
 
 router.put('/ban', async (req, res) => {
-  const { userID } = req.body;
-  console.log(`Banning user with ID ${userID}...`);
-
-  if (!userID) {
-    return res.status(400).json({ error: 'UserID is required' });
-  }
-
-  try {
-    const user = await User.findOne({ where: { userID } });
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+    const { userID } = req.body;
+    console.log(`Banning user with ID ${userID}...`);
+  
+    if (!userID) {
+      return res.status(400).json({ error: 'UserID is required' });
     }
-
-    user.activation = false; // Set banned status
-    await user.save();
-
-    res.status(200).json({ message: 'User banned successfully' });
-  } catch (error) {
-    console.error('Error banning user:', error);
-    res.status(500).json({ error: 'Failed to ban user' });
-  }
-});
+  
+    try {
+        const user = await User.findOne({ where: { userID } });
+        if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+  
+      user.activation = false; // Set banned status
+      await user.save();
+  
+      res.status(200).json({ message: 'User banned successfully' });
+    } catch (error) {
+      console.error('Error banning user:', error);
+      res.status(500).json({ error: 'Failed to ban user' });
+    }
+  });
+  
+  module.exports = router;
 
 router.delete("/users/:userID", async (req, res) => {
   const { userID } = req.params;
@@ -318,94 +326,28 @@ router.delete("/users/:userID", async (req, res) => {
   }
 });
 
+
 router.put('/reactivate', async (req, res) => {
-  const { userID } = req.body;
+    const { userID } = req.body;
 
-  try {
-    const user = await User.findOne({ where: { userID } });
+    try {
+        const user = await User.findOne({ where: { userID } });
 
-    if (user) {
-      user.activation = true;
-      await user.save();
-      res.json({ message: 'User reactivated' });
-    } else {
-      res.status(404).json({ message: 'User not found' });
+        if (user) {
+            console.log("reach here")
+            user.activation = true;
+            await user.save();
+            res.json({ message: 'User reactivated' });
+        } else {
+            res.status(404).json({ message: 'User not found' });
+        }
+    } catch (error) {
+        console.error('Error:', error.message);
+        res.status(500).json({ message: 'Internal server error' });
     }
-  } catch (error) {
-    console.error('Error:', error.message);
-    res.status(500).json({ message: 'Internal server error' });
-  }
 });
 
-router.get('/', async (req, res) => {
-  try {
-    const users = await User.findAll({
-      include: [Review]
-    });
-    res.json(users);
-  } catch (error) {
-    res.status(500).json({ message: "Error retrieving users", error: error.message });
-  }
-});
 
-// Get a single user
-router.get('/:userID', async (req, res) => {
-  try {
-    const user = await User.findByPk(req.params.userID, {
-      include: [Review]
-    });
-    if (user) {
-      res.json(user);
-    } else {
-      res.status(404).json({ message: "User not found" });
-    }
-  } catch (error) {
-    res.status(500).json({ message: "Error retrieving user", error: error.message });
-  }
-});
-
-// Create a new user
-router.post('/', async (req, res) => {
-  try {
-    const newUser = await User.create(req.body);
-    res.status(201).json(newUser);
-  } catch (error) {
-    res.status(400).json({ message: "Error creating user", error: error.message });
-  }
-});
-
-// Update a user
-router.put('/:userID', async (req, res) => {
-  try {
-    const [updated] = await User.update(req.body, {
-      where: { userID: req.params.userID }
-    });
-    if (updated) {
-      const updatedUser = await User.findByPk(req.params.userID);
-      res.json(updatedUser);
-    } else {
-      res.status(404).json({ message: "User not found" });
-    }
-  } catch (error) {
-    res.status(400).json({ message: "Error updating user", error: error.message });
-  }
-});
-
-// Delete a user
-router.delete('/:userID', async (req, res) => {
-  try {
-    const deleted = await User.destroy({
-      where: { userID: req.params.userID }
-    });
-    if (deleted) {
-      res.status(204).send();
-    } else {
-      res.status(404).json({ message: "User not found" });
-    }
-  } catch (error) {
-    res.status(500).json({ message: "Error deleting user", error: error.message });
-  }
-});
 
 router.get("/auth", validateToken, (req, res) => {
   let userInfo = {

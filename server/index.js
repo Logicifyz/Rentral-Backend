@@ -1,61 +1,65 @@
 // index.js
 require('dotenv').config();
-const express = require('express');
-const path = require('path');
-const cors = require('cors');
-const bodyParser = require('body-parser');
-const { sequelize } = require('./models');
 
+const db = require('./models');
+
+const cors = require('cors');
+const express = require('express');
+const path = require('path'); // Import the path module
+const bodyParser = require('body-parser');
+const { sequelize } = require('./models'); // Adjust the import path as necessary
 const itemRoutes = require('./routes/items');
-const reviewRoutes = require('./routes/reviews');
-const userRoutes = require('./routes/user');
-const userProfileRouter = require('./routes/userprofile');
-const verificationRouter = require('./routes/verification');
-const passwordResetRouter = require('./routes/passwordreset');
-const changePasswordRouter = require('./routes/changepassword');
-const fileUploadRouter = require('./routes/fileupload');
-const reportRouter = require("./routes/report");
-const orderRouter = require("./routes/order");
 
 const app = express();
 
-// Middleware
 app.use(cors());
 app.use(bodyParser.json());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
-
-// Static file serving
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// Middleware
+app.use(bodyParser.json());
+
+// Enable CORS for all origins
+app.use(cors());
+
 // Routes
-app.use('/api/items', itemRoutes);
-app.use('/api/reviews', reviewRoutes);
-app.use('/api/users', userRoutes);
+const userRouter = require('./routes/user');
+app.use('/api', userRouter);
+
+const userProfileRouter = require('./routes/userprofile');
 app.use('/api', userProfileRouter);
+
+const verificationRouter = require('./routes/verification');
 app.use('/api', verificationRouter);
+
+const passwordResetRouter = require('./routes/passwordreset');
 app.use('/api', passwordResetRouter);
+
+const changePasswordRouter = require('./routes/changepassword');
 app.use('/api', changePasswordRouter);
+
+const fileUploadRouter = require('./routes/fileupload');
 app.use('/api', fileUploadRouter);
+
+app.use('/items', itemRoutes);
+app.use('/user', userRouter);
+
+const reportRouter = require("./routes/report");
 app.use("/report", reportRouter);
+
+const orderRouter = require("./routes/order");
 app.use("/orders", orderRouter);
 
-// Basic route for testing
-app.get('/', (req, res) => {
-  res.json({ message: 'Welcome to the API' });
-});
+const port = process.env.APP_PORT || 3001; // Provide a default port
 
-const port = process.env.PORT || 3001;
-
-// start server
-app.listen(port, async () => {
-  console.log(`Server started on http://localhost:${port}`);
-  try {
-    await sequelize.authenticate();
-    console.log('Database connection has been established successfully.');
-  } catch (error) {
-    console.error('Unable to connect to the database:', error);
-  }
-});
-
-module.exports = app;
+sequelize.sync({ alter: true })
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  })
+  .catch(err => {
+    console.error('Unable to connect to the database:', err);
+  });
