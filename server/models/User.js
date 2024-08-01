@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
     const User = sequelize.define("User", {
-        userID:{
+        userID: {
             type: DataTypes.INTEGER,
             primaryKey: true,
             autoIncrement: true
@@ -43,5 +43,9 @@ module.exports = (sequelize, DataTypes) => {
         timestamps: true
     });
 
-    return User;
-}
+    User.associate = (models) => {
+        User.hasMany(models.Review, { foreignKey: 'userID' });
+    };
+
+    return User;
+};

@@ -12,7 +12,6 @@ module.exports = (sequelize, DataTypes) => {
       },
       listing_id: {
         type: DataTypes.UUID,
-        defaultvalue: DataTypes.UUIDV4,
         allowNull: false,
       },
       rating: {
@@ -35,5 +34,11 @@ module.exports = (sequelize, DataTypes) => {
       tableName: 'Reviews',
       timestamps: true
     });
+
+    Review.associate = (models) => {
+        Review.belongsTo(models.User, { foreignKey: 'userID' });
+        Review.belongsTo(models.Item, { foreignKey: 'listing_id' });
+    };
+
     return Review;
-  };
+};

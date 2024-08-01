@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { Review } = require('../models');
+const { Review, User, Item } = require('../models');
 
 // Middleware for validating the review data
 const validateReview = (req, res, next) => {
@@ -14,7 +14,9 @@ const validateReview = (req, res, next) => {
 // Get all reviews
 router.get('/reviews', async (req, res) => {
   try {
-    const reviews = await Review.findAll();
+    const reviews = await Review.findAll({
+      include: [User, Item]
+    });
     res.json(reviews);
   } catch (error) {
     res.status(500).json({ message: 'Error retrieving reviews', error: error.message });
@@ -24,7 +26,9 @@ router.get('/reviews', async (req, res) => {
 // Get a single review
 router.get('/reviews/:reviewID', async (req, res) => {
   try {
-    const review = await Review.findByPk(req.params.reviewID);
+    const review = await Review.findByPk(req.params.reviewID, {
+      include: [User, Item]
+    });
     if (review) {
       res.json(review);
     } else {
@@ -65,7 +69,9 @@ router.put('/reviews/:reviewID', validateReview, async (req, res) => {
     });
 
     if (updated) {
-      const updatedReview = await Review.findByPk(req.params.reviewID);
+      const updatedReview = await Review.findByPk(req.params.reviewID, {
+        include: [User, Item]
+      });
       res.json(updatedReview);
     } else {
       res.status(400).json({ message: 'Review update failed' });

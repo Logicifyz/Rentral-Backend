@@ -43,5 +43,9 @@ module.exports = (sequelize, DataTypes) => {
     timestamps: true
   });
 
+  Item.associate = (models) => {
+      Item.hasMany(models.Review, { foreignKey: 'listing_id' });
+  };
+
   return Item;
 };

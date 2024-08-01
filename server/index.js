@@ -4,10 +4,9 @@ const path = require('path');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const { sequelize } = require('./models');
-
 const itemRoutes = require('./routes/items');
-const userRoutes = require('./routes/user');
 const reviewRoutes = require('./routes/reviews');
+const userRoutes = require('./routes/user');
 
 const app = express();
 
@@ -25,9 +24,9 @@ app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
-app.use('/api', itemRoutes);
-app.use('/api', userRoutes);
-app.use('/api', reviewRoutes);
+app.use('/api/items', itemRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/users', userRoutes);
 
 const port = process.env.APP_PORT || 3000; // Provide a default port
 
