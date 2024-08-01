@@ -32,6 +32,9 @@ module.exports = (sequelize, DataTypes) => {
     }, {
       tableName: 'Reports'
     });
+    Report.associate = (models) => {
+      Report.belongsTo(models.User, { foreignKey: 'userID' });
+    };
   
     return Report;
   };

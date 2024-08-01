@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
     const Order = sequelize.define('Order', {
-      id: {
+      orderid: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
         allowNull: false,
