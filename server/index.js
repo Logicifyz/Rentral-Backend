@@ -56,9 +56,8 @@ app.use('/api', verificationRouter);
 app.use('/api', passwordResetRouter);
 app.use('/api', changePasswordRouter);
 app.use('/api', fileUploadRouter);
-app.use('/api/report', reportRouter);
-app.use('/api/orders', orderRouter);
-
+app.use('/report', reportRouter);
+app.use('/orders', orderRouter);
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 
