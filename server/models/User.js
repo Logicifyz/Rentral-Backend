@@ -65,6 +65,10 @@ module.exports = (sequelize, DataTypes) => {
       onDelete: "CASCADE",
       as: "details",
     });
+    User.hasMany(models.Item, { // Add this line to define the hasMany association
+      foreignKey: 'userID',
+      onDelete: 'CASCADE' // Enable cascading delete
+    });
   };
 
   return User;
