@@ -5,10 +5,6 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true
     },
-    userID: {
-      type: DataTypes.INTEGER,
-      allowNull: false
-    },
     name: {
       type: DataTypes.STRING,
       allowNull: false
@@ -43,8 +39,13 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     }
   }, {
-    tableName: 'Items'
+    tableName: 'Item',
+    timestamps: true
   });
+
+  Item.associate = (models) => {
+      Item.hasMany(models.Review, { foreignKey: 'listing_id' });
+  };
 
   return Item;
 };
