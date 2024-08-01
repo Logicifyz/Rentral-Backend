@@ -1,14 +1,15 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
 const { Review } = require('../models');
 
-// Configure multer for file uploads
-const storage = multer.memoryStorage();
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
-});
+// Middleware for validating the review data
+const validateReview = (req, res, next) => {
+  const { image } = req.body;
+  if (image && !/^data:image\/[a-z]+;base64,/.test(image)) {
+    return res.status(400).json({ message: 'Invalid image format' });
+  }
+  next();
+};
 
 // Get all reviews
 router.get('/reviews', async (req, res) => {
@@ -35,11 +36,11 @@ router.get('/reviews/:reviewID', async (req, res) => {
 });
 
 // Create a new review
-router.post('/reviews', upload.single('image'), async (req, res) => {
+router.post('/reviews', validateReview, async (req, res) => {
   try {
     const newReview = await Review.create({
       ...req.body,
-      image_url: req.file ? req.file.buffer.toString('base64') : undefined
+      image: req.body.image // This should be the base64 string
     });
     res.status(201).json(newReview);
   } catch (error) {
@@ -48,22 +49,29 @@ router.post('/reviews', upload.single('image'), async (req, res) => {
 });
 
 // Update a review
-router.put('/reviews/:reviewID', upload.single('image'), async (req, res) => {
+router.put('/reviews/:reviewID', validateReview, async (req, res) => {
   try {
+    const review = await Review.findByPk(req.params.reviewID);
+
+    if (!review) {
+      return res.status(404).json({ message: 'Review not found' });
+    }
+
     const [updated] = await Review.update({
       ...req.body,
-      image_url: req.file ? req.file.buffer.toString('base64') : undefined
+      image: req.body.image // This should be the base64 string
     }, {
       where: { reviewID: req.params.reviewID }
     });
+
     if (updated) {
       const updatedReview = await Review.findByPk(req.params.reviewID);
       res.json(updatedReview);
     } else {
-      res.status(404).json({ message: "Review not found" });
+      res.status(400).json({ message: 'Review update failed' });
     }
   } catch (error) {
-    res.status(400).json({ message: "Error updating review", error: error.message });
+    res.status(400).json({ message: 'Error updating review', error: error.message });
   }
 });
 

@@ -39,7 +39,8 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: true
         },
     }, {
-        tableName: 'Users'
+        tableName: 'User',
+        timestamps: true
     });
 
     return User;

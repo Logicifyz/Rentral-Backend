@@ -12,6 +12,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       listing_id: {
         type: DataTypes.UUID,
+        defaultvalue: DataTypes.UUIDV4,
         allowNull: false,
       },
       rating: {
@@ -26,7 +27,7 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(1000),
         allowNull: false
       },
-      image_url: {
+      image: {
         type: DataTypes.TEXT('long'),
         allowNull: true
       },

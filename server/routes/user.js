@@ -13,9 +13,9 @@ router.get('/', async (req, res) => {
 });
 
 // Get a single user
-router.get('/:id', async (req, res) => {
+router.get('/:userID', async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id);
+    const user = await User.findByPk(req.params.userID);
     if (user) {
       res.json(user);
     } else {
@@ -37,13 +37,13 @@ router.post('/', async (req, res) => {
 });
 
 // Update a user
-router.put('/:id', async (req, res) => {
+router.put('/:userID', async (req, res) => {
   try {
     const [updated] = await User.update(req.body, {
-      where: { userID: req.params.id }
+      where: { userID: req.params.userID }
     });
     if (updated) {
-      const updatedUser = await User.findByPk(req.params.id);
+      const updatedUser = await User.findByPk(req.params.userID);
       res.json(updatedUser);
     } else {
       res.status(404).json({ message: "User not found" });
@@ -54,10 +54,10 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete a user
-router.delete('/:id', async (req, res) => {
+router.delete('/:userID', async (req, res) => {
   try {
     const deleted = await User.destroy({
-      where: { userID: req.params.id }
+      where: { userID: req.params.userID }
     });
     if (deleted) {
       res.status(204).send();

@@ -10,7 +10,7 @@ module.exports = {
 
   down: async (queryInterface, Sequelize) => {
     await queryInterface.changeColumn('Reviews', 'image_url', {
-      type: Sequelize.STRING(255),
+      type: Sequelize.STRING,
       allowNull: true
     });
   }
