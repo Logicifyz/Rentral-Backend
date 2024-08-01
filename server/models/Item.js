@@ -46,5 +46,10 @@ module.exports = (sequelize, DataTypes) => {
     tableName: 'Items'
   });
 
+  Item.associate = models => {
+    Item.belongsTo(models.User, { foreignKey: 'userID' });
+    Item.hasMany(models.ChatRoom, { foreignKey: 'listing_id' });
+  };
+
   return Item;
 };
