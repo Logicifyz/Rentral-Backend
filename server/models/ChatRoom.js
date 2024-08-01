@@ -22,6 +22,14 @@ module.exports = (sequelize, DataTypes) => {
                 key: 'userID'
             }
         },
+        listing_id: {
+            type: DataTypes.UUID,
+            allowNull: false,
+            references: {
+                model: 'Items',
+                key: 'listing_id'
+            }
+        },
         created_at: {
             type: DataTypes.DATE,
             defaultValue: DataTypes.NOW
@@ -34,6 +42,7 @@ module.exports = (sequelize, DataTypes) => {
     ChatRoom.associate = models => {
         ChatRoom.belongsTo(models.User, { as: 'user1', foreignKey: 'user1_id' });
         ChatRoom.belongsTo(models.User, { as: 'user2', foreignKey: 'user2_id' });
+        ChatRoom.belongsTo(models.Item, { foreignKey: 'listing_id' });
         ChatRoom.hasMany(models.Message, { foreignKey: 'room_id' });
     };
 

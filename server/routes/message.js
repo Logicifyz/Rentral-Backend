@@ -1,6 +1,6 @@
 // Import dependencies
 const express = require('express');
-const { Message, User, ChatRoom } = require('../models');
+const { Message, User, ChatRoom, Item } = require('../models');
 const { Op } = require('sequelize');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth');
@@ -8,18 +8,19 @@ const Joi = require('joi');
 
 // Define schema for message validation using Joi
 const messageSchema = Joi.object({
-  content: Joi.string().required(), 
-  receiver_id: Joi.number().integer().required(), 
+  content: Joi.string().required(),
+  receiver_id: Joi.number().integer().required(),
+  listing_id: Joi.string().required(),
 });
 
 const updateMessageSchema = Joi.object({
-  content: Joi.string().required(), 
+  content: Joi.string().required(),
 });
 
-// POST / API to send a message
-router.post('/', validateToken, async (req, res) => {
+// POST /create-chat API to create a chat room
+router.post('/create-chat', validateToken, async (req, res) => {
   try {
-    const { content, receiver_id } = await messageSchema.validateAsync(req.body);
+    const { receiver_id, listing_id } = req.body;
 
     // Find the receiver user by ID
     const receiver = await User.findByPk(receiver_id);
@@ -27,17 +28,73 @@ router.post('/', validateToken, async (req, res) => {
       return res.status(404).json({ message: 'Receiver not found' });
     }
 
-    // Find or create a chat room for the two users
+    // Find the listing by ID
+    const listing = await Item.findByPk(listing_id);
+    if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+
+    // Find or create a chat room for the two users and the specific listing
     const [chatRoom] = await ChatRoom.findOrCreate({
       where: {
-        [Op.or]: [
-          { user1_id: req.user.userID, user2_id: receiver_id },
-          { user1_id: receiver_id, user2_id: req.user.userID },
+        [Op.and]: [
+          {
+            [Op.or]: [
+              { user1_id: req.user.userID, user2_id: receiver_id },
+              { user1_id: receiver_id, user2_id: req.user.userID },
+            ],
+          },
+          { listing_id }
         ],
       },
       defaults: {
         user1_id: req.user.userID,
         user2_id: receiver_id,
+        listing_id,
+      },
+    });
+
+    res.status(201).json({ message: 'Chat room created successfully', chatRoom });
+  } catch (error) {
+    console.error('Error creating chat room:', error);
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// POST / API to send a message
+router.post('/', validateToken, async (req, res) => {
+  try {
+    const { content, receiver_id, listing_id } = await messageSchema.validateAsync(req.body);
+
+    // Find the receiver user by ID
+    const receiver = await User.findByPk(receiver_id);
+    if (!receiver) {
+      return res.status(404).json({ message: 'Receiver not found' });
+    }
+
+    // Find the listing by ID
+    const listing = await Item.findByPk(listing_id);
+    if (!listing) {
+      return res.status(404).json({ message: 'Listing not found' });
+    }
+
+    // Find or create a chat room for the two users and the specific listing
+    const [chatRoom] = await ChatRoom.findOrCreate({
+      where: {
+        [Op.and]: [
+          {
+            [Op.or]: [
+              { user1_id: req.user.userID, user2_id: receiver_id },
+              { user1_id: receiver_id, user2_id: req.user.userID },
+            ],
+          },
+          { listing_id }
+        ],
+      },
+      defaults: {
+        user1_id: req.user.userID,
+        user2_id: receiver_id,
+        listing_id,
       },
     });
 
@@ -90,7 +147,7 @@ router.delete('/:id', validateToken, async (req, res) => {
 // PUT /:id API to update a message
 router.put('/:id', validateToken, async (req, res) => {
   try {
-    const { content } = await updateMessageSchema.validateAsync(req.body); 
+    const { content } = await updateMessageSchema.validateAsync(req.body);
 
     const message = await Message.findByPk(req.params.id);
     if (!message) {
@@ -138,6 +195,10 @@ router.get('/', validateToken, async (req, res) => {
           attributes: ['userID', 'username'],
         },
         {
+          model: Item,
+          attributes: ['listing_id', 'name', 'price', 'image'],
+        },
+        {
           model: Message,
           include: [
             { model: User, as: 'sender', attributes: ['userID', 'username'] },
@@ -148,15 +209,15 @@ router.get('/', validateToken, async (req, res) => {
       order: [['created_at', 'DESC']],
     });
 
-    res.json(chatRooms); 
+    res.json(chatRooms);
   } catch (error) {
-    res.status(500).json({ message: error.message }); 
+    res.status(500).json({ message: error.message });
   }
 });
 
 // GET /conversation/:chatRoomId API to get conversation with a specific chat room
 router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
-  const { chatRoomId } = req.params; 
+  const { chatRoomId } = req.params;
 
   try {
     const chatRoom = await ChatRoom.findOne({
@@ -171,6 +232,7 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
         },
         { model: User, as: 'user1', attributes: ['userID', 'username'] },
         { model: User, as: 'user2', attributes: ['userID', 'username'] },
+        { model: Item, attributes: ['listing_id', 'name', 'price', 'image'] },
       ],
       order: [[{ model: Message }, 'createdAt', 'ASC']],
     });
@@ -179,10 +241,10 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
       return res.status(404).json({ error: 'Chat room not found' });
     }
 
-    res.json(chatRoom); 
+    res.json(chatRoom);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message }); 
+    res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message });
   }
 });
 
-module.exports = router; 
+module.exports = router;
