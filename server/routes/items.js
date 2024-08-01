@@ -62,10 +62,8 @@ router.get('/all', async (req, res) => {
 
 
 router.post('/itemOwner', async (req, res) => {
-  console.log('Received request to fetch item owner');
   try {
     const { userID } = req.body;
-    console.log('Fetching item owner for user ID:', userID);
 
     if (!userID) {
       return res.status(400).json({ message: 'User ID is required' });

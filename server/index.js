@@ -59,6 +59,9 @@ app.use('/api', fileUploadRouter);
 app.use('/api/report', reportRouter);
 app.use('/api/orders', orderRouter);
 
+const reviewRouter = require('./routes/reviews');
+app.use('/api', reviewRouter);
+
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
 
