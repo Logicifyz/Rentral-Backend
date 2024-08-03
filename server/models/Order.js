@@ -45,7 +45,11 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: true, // Adds createdAt and updatedAt fields
       tableName: 'Orders', // Ensure this is the correct table name
     });
-  
+    Order.associate = (models) => {
+      Order.belongsTo(models.Item, { as: 'Item', foreignKey: 'listingId' });
+      Order.belongsTo(models.User, { as: 'renter', foreignKey: 'renterId' });
+      Order.belongsTo(models.User, { as: 'rentee', foreignKey: 'renteeId' });
+    };
     return Order;
   };
   

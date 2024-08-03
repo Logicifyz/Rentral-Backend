@@ -1,7 +1,8 @@
 // routes/orders.js
 const express = require('express');
 const router = express.Router();
-const { Order } = require('../models');
+const { Order, User, Item } = require('../models');
+
 
 // Create a new order
 router.post('/', async (req, res) => {
@@ -27,12 +28,20 @@ router.post('/', async (req, res) => {
 // Get all orders
 router.get('/', async (req, res) => {
     try {
-        const orders = await Order.findAll();
-        res.status(200).json(orders);
+      const orders = await Order.findAll({
+        include: [
+          { model: Item, as: 'Item', attributes: ['name', 'category', 'price'] },
+          { model: User, as: 'renter', attributes: ['username'] },
+          { model: User, as: 'rentee', attributes: ['username'] }
+        ]
+      });
+      res.json(orders);
     } catch (error) {
-        res.status(500).json({ error: error.message });
+      console.error('Error fetching orders:', error);
+      res.status(500).json({ error: 'Failed to fetch orders' });
     }
-});
+  });
+  
 
 // Get order by ID
 router.get('/:id', async (req, res) => {
