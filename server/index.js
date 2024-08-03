@@ -19,6 +19,7 @@ const orderRouter = require('./routes/order');
 const verificationRouter = require('./routes/verification');
 const profileRouter = require('./routes/userprofile'); 
 const webSocketAuth = require('./middlewares/websocketauth');
+const reviewsRouter = require('./routes/reviews');
 
 const app = express();
 const server = createServer(app);
@@ -60,6 +61,8 @@ app.use('/report', reportRouter);
 app.use('/orders', orderRouter);
 app.use('/items', itemRoutes);
 app.use('/user', userRouter);
+app.use('/reviews', reviewsRouter);
+
 
 const onlineUsers = new Map();
 
