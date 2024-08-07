@@ -1,12 +1,14 @@
 require('dotenv').config();
+
 const db = require('./models');
 const cors = require('cors');
 const express = require('express');
 const path = require('path'); // Import the path module
 const bodyParser = require('body-parser');
+const { sequelize } = require('./models'); // Adjust the import path as necessary
+const itemRoutes = require('./routes/items');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
-const itemRoutes = require('./routes/items');
 const userRouter = require('./routes/user');
 const messageRouter = require('./routes/message');
 const passwordResetRouter = require('./routes/passwordreset');
@@ -17,6 +19,7 @@ const orderRouter = require('./routes/order');
 const verificationRouter = require('./routes/verification');
 const profileRouter = require('./routes/userprofile'); 
 const webSocketAuth = require('./middlewares/websocketauth');
+const reviewsRouter = require('./routes/reviews');
 
 const app = express();
 const server = createServer(app);
@@ -33,7 +36,6 @@ app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:3001',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
@@ -42,18 +44,25 @@ app.use(cors({
 
 const port = process.env.APP_PORT || 3001;
 
+// Middleware
+app.use(bodyParser.json());
+
+// Enable CORS for all origins
+app.use(cors());
+
 // Routes
-app.use('/api/users', userRouter);
-app.use('/api/messages', messageRouter);
+app.use('/api', userRouter);
+app.use('/api', profileRouter);
+app.use('/api', verificationRouter);
 app.use('/api', passwordResetRouter);
 app.use('/api', changePasswordRouter);
 app.use('/api', fileUploadRouter);
-app.use('/items', itemRoutes);
-app.use('/user', userRouter);
 app.use('/report', reportRouter);
 app.use('/orders', orderRouter);
-app.use('/api', verificationRouter);
-app.use('/api', profileRouter);
+app.use('/items', itemRoutes);
+app.use('/user', userRouter);
+app.use('/reviews', reviewsRouter);
+
 
 const onlineUsers = new Map();
 
@@ -100,7 +109,6 @@ async function syncDatabaseAndStartServer() {
     console.error('Unable to synchronize the database:', err);
   }
 }
-
 syncDatabaseAndStartServer();
 
 module.exports = app;
