@@ -30,6 +30,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW,
       },
+      image: {
+        type: DataTypes.BLOB("long"),
+        allowNull: true,
+      }
     },
     {
       tableName: "Reviews",

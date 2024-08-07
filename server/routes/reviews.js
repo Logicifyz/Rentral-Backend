@@ -2,6 +2,8 @@ const express = require("express");
 const router = express.Router();
 const { Reviews } = require("../models");
 const Joi = require("joi");
+const multer = require('multer');
+const upload = multer();
 
 const reviewSchema = Joi.object({
   orderID: Joi.number().integer().positive().required().messages({
@@ -24,52 +26,41 @@ const reviewSchema = Joi.object({
     .valid("Excellent", "Good", "Fair", "Poor")
     .required()
     .messages({
-      "any.only":
-        "Item condition must be one of [Excellent, Good, Fair, Poor].",
+      "any.only": "Item condition must be one of [Excellent, Good, Fair, Poor].",
       "any.required": "Item condition is required.",
     }),
   communicationWithOwner: Joi.string()
     .valid("Excellent", "Good", "Fair", "Poor")
     .required()
     .messages({
-      "any.only":
-        "Communication with owner must be one of [Excellent, Good, Fair, Poor].",
+      "any.only": "Communication with owner must be one of [Excellent, Good, Fair, Poor].",
       "any.required": "Communication with owner is required.",
     }),
   reviewDate: Joi.date().default(Date.now).optional().messages({
     "date.base": "Review date must be a valid date.",
   }),
+  image: Joi.binary().optional(),
 });
 
-router.post("/create-review", async (req, res) => {
-    console.log('Request to /create-review received');
+router.post("/create-review", upload.single('image'), async (req, res) => {
+  console.log('Request to /create-review received');
   try {
-    // Validate the request body
-    const { error, value } = reviewSchema.validate(req.body, {
+    const reviewData = {
+      ...req.body,
+      image: req.file ? req.file.buffer : null,
+    };
+
+    const { error, value } = reviewSchema.validate(reviewData, {
       abortEarly: false,
     });
+
     if (error) {
       return res
         .status(400)
         .json({ errors: error.details.map((e) => e.message) });
     }
 
-    const {
-      orderID,
-      rating,
-      reviewText,
-      itemCondition,
-      communicationWithOwner,
-      reviewDate,
-    } = value;
-    const newReview = await Reviews.create({
-      orderID,
-      rating,
-      reviewText,
-      itemCondition,
-      communicationWithOwner,
-      reviewDate,
-    });
+    const newReview = await Reviews.create(value);
     res.status(201).json(newReview);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -78,8 +69,51 @@ router.post("/create-review", async (req, res) => {
 
 router.get("/all-reviews", async (req, res) => {
   try {
-    const reviews = await Reviews.findAll();
+    const reviews = await Reviews.findAll({
+      attributes: { exclude: ['image'] }
+    });
     res.status(200).json(reviews);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get("/review/:id", async (req, res) => {
+  try {
+    const review = await Reviews.findByPk(req.params.id);
+    if (!review) {
+      return res.status(404).json({ error: "Review not found" });
+    }
+    res.status(200).json(review);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put("/update-review/:id", upload.single('image'), async (req, res) => {
+  try {
+    const reviewData = {
+      ...req.body,
+      image: req.file ? req.file.buffer : undefined,
+    };
+
+    const { error, value } = reviewSchema.validate(reviewData, {
+      abortEarly: false,
+    });
+
+    if (error) {
+      return res
+        .status(400)
+        .json({ errors: error.details.map((e) => e.message) });
+    }
+
+    const review = await Reviews.findByPk(req.params.id);
+    if (!review) {
+      return res.status(404).json({ error: "Review not found" });
+    }
+
+    const updatedReview = await review.update(value);
+    res.status(200).json(updatedReview);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
