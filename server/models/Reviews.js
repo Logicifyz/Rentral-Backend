@@ -8,6 +8,14 @@ module.exports = (sequelize, DataTypes) => {
         primaryKey: true,
       },
       orderID: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
+      reviewerID: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      revieweeID: {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
@@ -40,6 +48,21 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: false,
     }
   );
+
+  Reviews.associate = (models) => {
+    Reviews.belongsTo(models.Order, {
+      foreignKey: 'orderID',
+      as: 'order'
+    });
+    Reviews.belongsTo(models.User, {
+      foreignKey: 'reviewerID',
+      as: 'reviewer'
+    });
+    Reviews.belongsTo(models.User, {
+      foreignKey: 'revieweeID',
+      as: 'reviewee'
+    });
+  };
 
   return Reviews;
 };
