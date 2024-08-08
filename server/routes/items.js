@@ -28,8 +28,6 @@ router.get('/user', validateToken, async (req, res) => {
 router.post('/otheruser', async (req, res) => {
   try {
     const { userID } = req.body; // Get the user ID from the request body
-    console.log('Fetching items for user ID:', userID); // Log the user ID
-
     if (!userID) {
       return res.status(400).json({ message: 'User ID is required' });
     }
@@ -38,7 +36,6 @@ router.post('/otheruser', async (req, res) => {
       where: { userID: userID }
     });
 
-    console.log('Items fetched from database:', items); // Log the fetched items
     res.json(items);
   } catch (err) {
     console.error('Error fetching items:', err); // Log the detailed error
@@ -49,10 +46,8 @@ router.post('/otheruser', async (req, res) => {
 
 // GET all items
 router.get('/all', async (req, res) => {
-  console.log('Received request to fetch all items');
   try {
     const items = await Item.findAll();
-    console.log('Fetched items:', items);
     res.json(items);
   } catch (err) {
     console.error('Error fetching items:', err);

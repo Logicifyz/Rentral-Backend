@@ -233,6 +233,18 @@ router.put("/profile", validateToken, async (req, res) => {
   }
 });
 
+router.post("/profilepic", validateToken, async (req, res) => {
+  const { userID } = req.body;  
+  
+  const user = await UserDetails.findOne({
+    where: { userID },
+  });
+  const profilePicBase64 = user.profilePic? user.profilePic.toString('base64') : null;
+  profilepic = `data:image/png;base64,${profilePicBase64}`;
+
+  res.json({ profilePic: profilepic });
+});
+
 router.delete("/profile", validateToken, async (req, res) => {
   const transaction = await sequelize.transaction(); // Start a transaction
 
