@@ -14,10 +14,18 @@ module.exports = (sequelize, DataTypes) => {
       reviewerID: {
         type: DataTypes.INTEGER,
         allowNull: false,
+        references: {
+          model: 'Users',
+          key: 'userID'
+        }
       },
       revieweeID: {
         type: DataTypes.INTEGER,
         allowNull: false,
+        references: {
+          model: 'Users',
+          key: 'userID'
+        }
       },
       rating: {
         type: DataTypes.DECIMAL(2, 1),
