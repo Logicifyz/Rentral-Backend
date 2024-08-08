@@ -10,7 +10,7 @@ const itemRoutes = require('./routes/items');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const userRouter = require('./routes/user');
-const messageRouter = require('./routes/message');
+const messageRouter = require('./routes/message'); // Ensure messageRouter is imported
 const passwordResetRouter = require('./routes/passwordreset');
 const changePasswordRouter = require('./routes/changepassword');
 const fileUploadRouter = require('./routes/fileupload');
@@ -25,7 +25,7 @@ const app = express();
 const server = createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:3001',
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true,
   },
@@ -36,11 +36,6 @@ app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:3001',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true,
-}));
 
 const port = process.env.APP_PORT || 3001;
 
@@ -57,10 +52,11 @@ app.use('/api', verificationRouter);
 app.use('/api', passwordResetRouter);
 app.use('/api', changePasswordRouter);
 app.use('/api', fileUploadRouter);
+app.use('/api/messages', messageRouter); // Ensure this route is correctly set
 app.use('/report', reportRouter);
 app.use('/orders', orderRouter);
 app.use('/items', itemRoutes);
-app.use('/user', userRouter);
+app.use('/user', userRouter); // Consider removing this as it's already included above
 app.use('/reviews', reviewsRouter);
 
 

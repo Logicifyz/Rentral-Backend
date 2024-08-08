@@ -1,5 +1,5 @@
 const bcrypt = require("bcrypt");
-const { User } = require("../models");
+const { User, Session } = require("../models");
 const express = require("express");
 const router = express.Router();
 const Joi = require("joi");
@@ -114,6 +114,9 @@ router.post("/login", async (req, res) => {
         { expiresIn: "1h" }
       );
   
+      // Create session
+      await Session.create({ session_id: token, user_id: user.userID });
+  
       res.status(200).json({
         token: token,
         message: "Login successful",
@@ -123,7 +126,6 @@ router.post("/login", async (req, res) => {
       res.status(500).json({ message: error.message });
     }
   });
-  
 
 router.post("/register", async (req, res) => {
   const transaction = await sequelize.transaction();

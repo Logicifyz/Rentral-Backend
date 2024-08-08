@@ -1,4 +1,3 @@
-// Import dependencies
 const express = require('express');
 const { Message, User, ChatRoom, Item } = require('../models');
 const { Op } = require('sequelize');
@@ -38,13 +37,13 @@ router.post('/create-chat', validateToken, async (req, res) => {
     const [chatRoom] = await ChatRoom.findOrCreate({
       where: {
         [Op.and]: [
+          { listing_id },
           {
             [Op.or]: [
               { user1_id: req.user.userID, user2_id: receiver_id },
               { user1_id: receiver_id, user2_id: req.user.userID },
             ],
           },
-          { listing_id }
         ],
       },
       defaults: {
@@ -78,25 +77,20 @@ router.post('/', validateToken, async (req, res) => {
       return res.status(404).json({ message: 'Listing not found' });
     }
 
-    // Find or create a chat room for the two users and the specific listing
-    const [chatRoom] = await ChatRoom.findOrCreate({
+    // Find the chat room for the two users and the specific listing
+    const chatRoom = await ChatRoom.findOne({
       where: {
-        [Op.and]: [
-          {
-            [Op.or]: [
-              { user1_id: req.user.userID, user2_id: receiver_id },
-              { user1_id: receiver_id, user2_id: req.user.userID },
-            ],
-          },
-          { listing_id }
+        listing_id,
+        [Op.or]: [
+          { user1_id: req.user.userID, user2_id: receiver_id },
+          { user1_id: receiver_id, user2_id: req.user.userID },
         ],
       },
-      defaults: {
-        user1_id: req.user.userID,
-        user2_id: receiver_id,
-        listing_id,
-      },
     });
+
+    if (!chatRoom) {
+      return res.status(404).json({ message: 'Chat room not found' });
+    }
 
     // Create a new message
     const newMessage = await Message.create({
