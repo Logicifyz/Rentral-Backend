@@ -95,7 +95,7 @@ app.set('socketio', io);
 
 async function syncDatabaseAndStartServer() {
   try {
-    await db.sequelize.sync({ force: true });
+    await db.sequelize.sync({ alter: true });
     console.log('Database synchronized successfully');
 
     server.listen(port, () => {
