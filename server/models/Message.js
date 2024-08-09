@@ -1,4 +1,3 @@
-// Message.js
 module.exports = (sequelize, DataTypes) => {
     const Message = sequelize.define("Message", {
         content: {
@@ -7,19 +6,21 @@ module.exports = (sequelize, DataTypes) => {
         },
         sender_id: {
             type: DataTypes.INTEGER,
-            allowNull: false,
+            allowNull: true, // Allow null
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'SET NULL' // Set to null on user deletion
         },
         receiver_id: {
             type: DataTypes.INTEGER,
-            allowNull: true,
+            allowNull: true, // Allow null
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'SET NULL' // Set to null on user deletion
         },
         room_id: {
             type: DataTypes.INTEGER,

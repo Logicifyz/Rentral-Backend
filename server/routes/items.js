@@ -1,5 +1,5 @@
 const express = require('express');
-const { Item } = require('../models');
+const { Item, ChatRoom } = require('../models');
 const multer = require('multer');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth'); // Middleware to validate token
@@ -154,18 +154,25 @@ router.patch('/:listing_id', validateToken, upload.single('image'), async (req, 
 
 
 // DELETE an item by listing_id
-router.delete('/:listing_id', validateToken, async (req, res) => {
+router.delete('/:id', validateToken, async (req, res) => {
   try {
-    const item = await Item.findByPk(req.params.listing_id);
-    if (item) {
-      await item.destroy();
-      res.json({ message: 'Item deleted' });
-    } else {
-      res.status(404).json({ message: 'Item not found' });
+    // Set listing_id to null in associated chat rooms
+    await ChatRoom.update(
+      { listing_id: null },
+      { where: { listing_id: req.params.id } }
+    );
+
+    // Find and delete the item
+    const item = await Item.findByPk(req.params.id);
+    if (!item) {
+      return res.status(404).json({ message: 'Item not found' });
     }
-  } catch (err) {
-    console.error('Error deleting item:', err); // Log the detailed error
-    res.status(500).json({ message: err.message });
+
+    await item.destroy();
+    res.status(204).end();
+  } catch (error) {
+    console.error('Error deleting item:', error);
+    res.status(500).json({ message: 'Internal server error', details: error.message });
   }
 });
 

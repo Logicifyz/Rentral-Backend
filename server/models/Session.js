@@ -11,7 +11,8 @@ module.exports = (sequelize, DataTypes) => {
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'CASCADE'  // Cascade delete the session when the user is deleted
         },
         created_at: {
             type: DataTypes.DATE,

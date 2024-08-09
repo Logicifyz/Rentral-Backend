@@ -1,5 +1,5 @@
 const bcrypt = require("bcrypt");
-const { User, Session } = require("../models");
+const { User, Session, ChatRoom} = require("../models");
 const express = require("express");
 const router = express.Router();
 const Joi = require("joi");
@@ -311,22 +311,37 @@ router.put('/ban', async (req, res) => {
   
   module.exports = router;
 
-router.delete("/users/:userID", async (req, res) => {
-  const { userID } = req.params;
-  console.log(`Deleting user with ID ${userID}...`);
-  try {
-    const user = await User.destroy({ where: { userID } });
-    if (user) {
-      console.log(`User with ID ${userID} deleted.`);
-      res.status(200).json({ message: "User deleted successfully" });
-    } else {
-      res.status(404).json({ message: "User not found" });
+  router.delete("/users/:userID", async (req, res) => {
+    const { userID } = req.params;
+    console.log(`Deleting user with ID ${userID}...`);
+    const transaction = await sequelize.transaction();
+    try {
+        // Set user1_id and user2_id to null in associated chat rooms
+        await ChatRoom.update(
+            { user1_id: null },
+            { where: { user1_id: userID }, transaction }
+        );
+        await ChatRoom.update(
+            { user2_id: null },
+            { where: { user2_id: userID }, transaction }
+        );
+
+        // Delete the user
+        const user = await User.destroy({ where: { userID }, transaction });
+        if (user) {
+            console.log(`User with ID ${userID} deleted.`);
+            await transaction.commit();
+            res.status(200).json({ message: "User deleted successfully" });
+        } else {
+            await transaction.rollback();
+            res.status(404).json({ message: "User not found" });
+        }
+    } catch (error) {
+        await transaction.rollback();
+        console.error("Error deleting user:", error);
+        res.status(500).json({ message: "Internal Server Error" });
     }
-  } catch (error) {
-    console.error("Error deleting user:", error);
-    res.status(500).json({ message: "Internal Server Error" });
-  }
-});
+  });  
 
 
 router.put('/reactivate', async (req, res) => {
