@@ -50,7 +50,7 @@ module.exports = (sequelize, DataTypes) => {
     Item.hasMany(models.ChatRoom, {
       foreignKey: 'listing_id',
       onDelete: 'SET NULL' // Set listing_id to null in ChatRoom when the item is deleted
-  });
+    });
     Item.hasMany(models.ItemImage, { foreignKey: 'itemId', as: 'images' });
   };
 

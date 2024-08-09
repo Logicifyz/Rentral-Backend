@@ -1,5 +1,5 @@
 const express = require('express');
-const { Message, User, ChatRoom, Item } = require('../models');
+const { Message, User, ChatRoom, Item, ItemImage } = require('../models'); // Ensure ItemImage is imported
 const { Op } = require('sequelize');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth');
@@ -28,7 +28,9 @@ router.post('/create-chat', validateToken, async (req, res) => {
     }
 
     // Find the listing by ID
-    const listing = await Item.findByPk(listing_id);
+    const listing = await Item.findByPk(listing_id, {
+      include: [{ model: ItemImage, as: 'images' }] // Include ItemImage when fetching the listing
+    });
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -72,7 +74,9 @@ router.post('/', validateToken, async (req, res) => {
     }
 
     // Find the listing by ID
-    const listing = await Item.findByPk(listing_id);
+    const listing = await Item.findByPk(listing_id, {
+      include: [{ model: ItemImage, as: 'images' }] // Include ItemImage when fetching the listing
+    });
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
@@ -190,7 +194,8 @@ router.get('/', validateToken, async (req, res) => {
         },
         {
           model: Item,
-          attributes: ['listing_id', 'name', 'price', 'image'],
+          attributes: ['listing_id', 'name', 'price'],
+          include: [{ model: ItemImage, as: 'images' }] // Include ItemImage here
         },
         {
           model: Message,
@@ -226,7 +231,11 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
         },
         { model: User, as: 'user1', attributes: ['userID', 'username'] },
         { model: User, as: 'user2', attributes: ['userID', 'username'] },
-        { model: Item, attributes: ['listing_id', 'name', 'price', 'image'] },
+        {
+          model: Item,
+          attributes: ['listing_id', 'name', 'price'],
+          include: [{ model: ItemImage, as: 'images' }] // Include ItemImage here
+        },
       ],
       order: [[{ model: Message }, 'createdAt', 'ASC']],
     });

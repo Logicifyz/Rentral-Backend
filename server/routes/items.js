@@ -186,14 +186,18 @@ router.delete('/:listing_id', validateToken, async (req, res) => {
     // Set listing_id to null in associated chat rooms
     await ChatRoom.update(
       { listing_id: null },
-      { where: { listing_id: req.params.id } }
+      { where: { listing_id: req.params.listing_id } }
     );
 
     // Find and delete the item
-    const item = await Item.findByPk(req.params.id);
+    const item = await Item.findByPk(req.params.listing_id);
     if (!item) {
       return res.status(404).json({ message: 'Item not found' });
     }
+
+    await item.destroy(); // This will cascade to ItemImage and other associated models
+
+    res.status(200).json({ message: 'Item deleted successfully' });
   } catch (err) {
     console.error('Error deleting item:', err);
     res.status(500).json({ message: err.message });
