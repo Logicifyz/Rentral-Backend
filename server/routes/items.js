@@ -1,6 +1,5 @@
 const express = require('express');
-const { Item, ItemImage } = require('../models');
-const { Item, ChatRoom } = require('../models');
+const { Item, ItemImage, ChatRoom } = require('../models');
 const multer = require('multer');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth');
@@ -181,9 +180,6 @@ router.patch('/:listing_id', validateToken, upload.array('images', 5), async (re
       res.status(400).json({ message: err.message });
   }
 });
-
-
-
 
 router.delete('/:listing_id', validateToken, async (req, res) => {
   try {
