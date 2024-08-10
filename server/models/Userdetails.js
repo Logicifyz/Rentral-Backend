@@ -37,25 +37,44 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.TEXT,
             allowNull: true,
         },
-        profilePic: {
-            type: DataTypes.BLOB('long'), // BLOB type for binary data
-            allowNull: true,
+        points: {
+            type: DataTypes.INTEGER,
+            defaultValue: 0,
+            allowNull: false,
         },
-        bannerPic: {
-            type: DataTypes.BLOB('long'), // BLOB type for binary data
-            allowNull: true,
+        pointsEarned: {  // New column to track total points earned
+            type: DataTypes.INTEGER,
+            defaultValue: 0,
+            allowNull: false,
         },
-    
+        tier: {
+            type: DataTypes.ENUM('bronze', 'silver', 'gold', 'diamond'),
+            defaultValue: 'bronze',
+            allowNull: false,
+        },
     }, {
         tableName: 'UserDetails',
-        timestamps: true,
+        timestamps: false,
     });
 
     UserDetails.associate = models => {
-        UserDetails.belongsTo(models.User, {
+        UserDetails.hasMany(models.Redemption, {
             foreignKey: 'userID',
             onDelete: 'CASCADE',
         });
+    };
+
+    // Method to update tier based on pointsEarned
+    UserDetails.prototype.updateTier = function () {
+        if (this.pointsEarned >= 5000) {
+            this.tier = 'diamond';
+        } else if (this.pointsEarned >= 2500) {
+            this.tier = 'gold';
+        } else if (this.pointsEarned >= 1000) {
+            this.tier = 'silver';
+        } else {
+            this.tier = 'bronze';
+        }
     };
 
     return UserDetails;

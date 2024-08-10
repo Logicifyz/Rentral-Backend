@@ -50,6 +50,9 @@ app.use('/user', userRouter);
 const reportRouter = require("./routes/report")
 app.use("/report", reportRouter);
 
+const rewardRouter = require("./routes/reward")
+app.use("/reward", rewardRouter);
+
 const port = process.env.APP_PORT || 3001; // Provide a default port
 
 sequelize.sync({ alter: true })
