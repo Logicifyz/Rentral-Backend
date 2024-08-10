@@ -42,7 +42,17 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: DataTypes.NOW,
       allowNull: false
     }
-  }, {});
+  }, {
+    tableName: 'Items'
+  });
+
+  Item.associate = models => {
+    Item.belongsTo(models.User, {
+      foreignKey: 'userID',
+      onDelete: 'CASCADE' // Enable cascading delete
+    });
+    Item.hasMany(models.ChatRoom, { foreignKey: 'listing_id' });
+  };
 
   return Item;
 };

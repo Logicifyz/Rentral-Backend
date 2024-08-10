@@ -42,6 +42,7 @@ router.post('/send-verification-link', async (req, res) => {
 
         // Send verification email
         await sendVerificationEmail(user);
+        console.log('Verification link sent'); // Log if verification link sent
 
         res.status(200).json({ message: 'Verification link sent' });
     } catch (error) {

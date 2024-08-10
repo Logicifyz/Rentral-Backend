@@ -1,68 +1,110 @@
-
 require('dotenv').config();
 
 const db = require('./models');
-
 const cors = require('cors');
 const express = require('express');
-const path = require('path'); // Import the path module
+const path = require('path');
 const bodyParser = require('body-parser');
-const { sequelize } = require('./models'); // Adjust the import path as necessary
+const { sequelize } = require('./models');
+const { createServer } = require('http');
+const { Server } = require('socket.io');
+const webSocketAuth = require('./middlewares/websocketauth');
+
+// Importing Routes
 const itemRoutes = require('./routes/items');
+const userRouter = require('./routes/user');
+const messageRouter = require('./routes/message');
+const passwordResetRouter = require('./routes/passwordreset');
+const changePasswordRouter = require('./routes/changepassword');
+const fileUploadRouter = require('./routes/fileupload');
+const reportRouter = require('./routes/report');
+const orderRouter = require('./routes/order');
+const verificationRouter = require('./routes/verification');
+const profileRouter = require('./routes/userprofile');
+const reviewsRouter = require('./routes/reviews');
+const rewardRouter = require('./routes/reward'); // Reward Router
 
+// Initialize Express App
 const app = express();
+const server = createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true,
+  },
+});
 
+// Middleware Setup
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Middleware
-app.use(bodyParser.json());
-
-// Enable CORS for all origins
-app.use(cors());
-
-
-// Routes
-const userRouter = require('./routes/user');
+// Routes Setup
 app.use('/api', userRouter);
-
-const userProfileRouter = require('./routes/userprofile');
-app.use('/api', userProfileRouter);
-
-const verificationRouter = require('./routes/verification');
+app.use('/api', profileRouter);
 app.use('/api', verificationRouter);
-
-const passwordResetRouter = require('./routes/passwordreset');
 app.use('/api', passwordResetRouter);
-
-const changePasswordRouter = require('./routes/changepassword');
 app.use('/api', changePasswordRouter);
-
-const fileUploadRouter = require('./routes/fileupload');
 app.use('/api', fileUploadRouter);
-
+app.use('/api/messages', messageRouter);
+app.use('/report', reportRouter);
+app.use('/orders', orderRouter);
 app.use('/items', itemRoutes);
-app.use('/user', userRouter);
+app.use('/reviews', reviewsRouter);
+app.use('/reward', rewardRouter);
 
-const reportRouter = require("./routes/report")
-app.use("/report", reportRouter);
+// WebSocket Setup
+const onlineUsers = new Map();
 
-const rewardRouter = require("./routes/reward")
-app.use("/reward", rewardRouter);
+const updateOnlineUsers = () => {
+  const onlineUsersList = Array.from(onlineUsers.keys());
+  io.emit('online_users', onlineUsersList);
+};
 
-const port = process.env.APP_PORT || 3001; // Provide a default port
+io.use(webSocketAuth).on('connection', (socket) => {
+  console.log('A user connected:', socket.user);
 
-sequelize.sync({ alter: true })
-  .then(() => {
-    app.listen(port, () => {
-      console.log(`Server running on http://localhost:${port}`);
-    });
-  })
-  .catch(err => {
-    console.error('Unable to connect to the database:', err);
+  onlineUsers.set(socket.user.userID, true);
+  updateOnlineUsers();
+
+  socket.on('join_room', (room) => {
+    socket.join(room);
+    console.log(`User joined room: ${room}`);
   });
 
+  socket.on('leave_room', (room) => {
+    socket.leave(room);
+    console.log(`User left room: ${room}`);
+  });
 
+  socket.on('disconnect', (reason) => {
+    console.log('A user disconnected:', reason);
+
+    onlineUsers.delete(socket.user.userID);
+    updateOnlineUsers();
+  });
+});
+
+app.set('socketio', io);
+
+// Sync Database and Start Server
+async function syncDatabaseAndStartServer() {
+  try {
+    await db.sequelize.sync({ alter: true });
+    console.log('Database synchronized successfully');
+
+    const port = process.env.APP_PORT || 3001;
+    server.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  } catch (err) {
+    console.error('Unable to synchronize the database:', err);
+  }
+}
+
+syncDatabaseAndStartServer();
+
+module.exports = app;
