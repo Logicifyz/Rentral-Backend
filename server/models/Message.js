@@ -6,21 +6,21 @@ module.exports = (sequelize, DataTypes) => {
         },
         sender_id: {
             type: DataTypes.INTEGER,
-            allowNull: true, // Allow null
+            allowNull: true,
             references: {
                 model: 'Users',
                 key: 'userID'
             },
-            onDelete: 'SET NULL' // Set to null on user deletion
+            onDelete: 'SET NULL'
         },
         receiver_id: {
             type: DataTypes.INTEGER,
-            allowNull: true, // Allow null
+            allowNull: true,
             references: {
                 model: 'Users',
                 key: 'userID'
             },
-            onDelete: 'SET NULL' // Set to null on user deletion
+            onDelete: 'SET NULL'
         },
         room_id: {
             type: DataTypes.INTEGER,
@@ -33,6 +33,10 @@ module.exports = (sequelize, DataTypes) => {
         status: {
             type: DataTypes.ENUM('sent', 'delivered', 'read'),
             defaultValue: 'sent'
+        },
+        type: {
+            type: DataTypes.ENUM('text', 'offer'),
+            defaultValue: 'text'  // Default to 'text' for normal messages
         }
     }, {
         tableName: 'Messages',

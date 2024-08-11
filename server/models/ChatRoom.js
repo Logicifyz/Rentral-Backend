@@ -46,6 +46,7 @@ module.exports = (sequelize, DataTypes) => {
         ChatRoom.belongsTo(models.User, { as: 'user2', foreignKey: 'user2_id' });
         ChatRoom.belongsTo(models.Item, { foreignKey: 'listing_id' });
         ChatRoom.hasMany(models.Message, { foreignKey: 'room_id' });
+        ChatRoom.hasMany(models.Order, { foreignKey: 'room_id', onDelete: 'CASCADE' }); // Added association with Order
     };
 
     return ChatRoom;

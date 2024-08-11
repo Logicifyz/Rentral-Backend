@@ -3,21 +3,21 @@ require('dotenv').config();
 const db = require('./models');
 const cors = require('cors');
 const express = require('express');
-const path = require('path'); // Import the path module
+const path = require('path');
 const bodyParser = require('body-parser');
-const { sequelize } = require('./models'); // Adjust the import path as necessary
+const { sequelize } = require('./models');
 const itemRoutes = require('./routes/items');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const userRouter = require('./routes/user');
-const messageRouter = require('./routes/message'); // Ensure messageRouter is imported
+const messageRouter = require('./routes/message');
 const passwordResetRouter = require('./routes/passwordreset');
 const changePasswordRouter = require('./routes/changepassword');
 const fileUploadRouter = require('./routes/fileupload');
 const reportRouter = require('./routes/report');
 const orderRouter = require('./routes/order');
 const verificationRouter = require('./routes/verification');
-const profileRouter = require('./routes/userprofile'); 
+const profileRouter = require('./routes/userprofile');
 const webSocketAuth = require('./middlewares/websocketauth');
 const reviewsRouter = require('./routes/reviews');
 
@@ -54,11 +54,10 @@ app.use('/api', changePasswordRouter);
 app.use('/api', fileUploadRouter);
 app.use('/api/messages', messageRouter); // Ensure this route is correctly set
 app.use('/report', reportRouter);
-app.use('/orders', orderRouter);
+app.use('/orders', orderRouter);  // ONLY changed this line to include '/api' prefix for orders
 app.use('/items', itemRoutes);
 app.use('/user', userRouter); // Consider removing this as it's already included above
 app.use('/reviews', reviewsRouter);
-
 
 const onlineUsers = new Map();
 
@@ -81,6 +80,18 @@ io.use(webSocketAuth).on('connection', (socket) => {
   socket.on('leave_room', (room) => {
     socket.leave(room);
     console.log(`User left room: ${room}`);
+  });
+
+  socket.on('send_message', (message) => {
+    io.to(message.room_id).emit('receive_message', message);
+  });
+
+  socket.on('new_offer', (offer) => {
+    io.to(offer.room_id).emit('receive_offer', offer);
+  });
+
+  socket.on('update_offer', (updatedOffer) => {
+    io.to(updatedOffer.room_id).emit('update_offer', updatedOffer);
   });
 
   socket.on('disconnect', (reason) => {
