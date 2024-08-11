@@ -30,6 +30,14 @@ const reviewerDetailsSchema = Joi.object({
   userID: Joi.number().integer().required(),
 });
 
+// Helper function to convert Buffer to base64
+const bufferToBase64 = (buffer) => {
+  if (buffer) {
+    return `data:image/jpeg;base64,${buffer.toString('base64')}`;
+  }
+  return null;
+};
+
 // GET all reviews for a specific user
 router.get('/user', validateToken, async (req, res) => {
   try {
@@ -43,7 +51,12 @@ router.get('/user', validateToken, async (req, res) => {
       ]
     });
 
-    res.json({ success: true, data: reviews });
+    const reviewsWithBase64Images = reviews.map(review => ({
+      ...review.toJSON(),
+      image: bufferToBase64(review.image)
+    }));
+
+    res.json({ success: true, data: reviewsWithBase64Images });
   } catch (err) {
     console.error('Error fetching reviews:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -61,8 +74,14 @@ router.get('/all', async (req, res) => {
         { model: User, as: 'reviewee', attributes: ['username'] }
       ]
     });
-    console.log('Fetched reviews:', reviews);
-    res.json({ success: true, data: reviews });
+
+    const reviewsWithBase64Images = reviews.map(review => ({
+      ...review.toJSON(),
+      image: bufferToBase64(review.image)
+    }));
+
+    console.log('Fetched reviews:', reviewsWithBase64Images);
+    res.json({ success: true, data: reviewsWithBase64Images });
   } catch (err) {
     console.error('Error fetching reviews:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -94,7 +113,12 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       reviewDate
     });
 
-    res.status(201).json({ success: true, data: newReview });
+    const reviewWithBase64Image = {
+      ...newReview.toJSON(),
+      image: bufferToBase64(newReview.image)
+    };
+
+    res.status(201).json({ success: true, data: reviewWithBase64Image });
   } catch (err) {
     console.error('Error creating review:', err);
     res.status(400).json({ success: false, message: err.message });
@@ -112,7 +136,11 @@ router.get('/:reviewID', async (req, res) => {
       ]
     });
     if (review) {
-      res.json({ success: true, data: review });
+      const reviewWithBase64Image = {
+        ...review.toJSON(),
+        image: bufferToBase64(review.image)
+      };
+      res.json({ success: true, data: reviewWithBase64Image });
     } else {
       res.status(404).json({ success: false, message: 'Review not found' });
     }
@@ -131,7 +159,7 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
     }
 
     const { rating, reviewText, itemCondition, communicationWithOwner } = value;
-    const image = req.file ? req.file.buffer : null;
+    const image = req.file ? req.file.buffer : undefined;
 
     const review = await Reviews.findByPk(req.params.reviewID);
     if (review) {
@@ -140,11 +168,18 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
       }
 
       const updatedData = { rating, reviewText, itemCondition, communicationWithOwner };
-      if (image) {
+      if (image !== undefined) {
         updatedData.image = image;
       }
       await review.update(updatedData);
-      res.json({ success: true, data: review });
+
+      const updatedReview = await Reviews.findByPk(req.params.reviewID);
+      const reviewWithBase64Image = {
+        ...updatedReview.toJSON(),
+        image: bufferToBase64(updatedReview.image)
+      };
+
+      res.json({ success: true, data: reviewWithBase64Image });
     } else {
       res.status(404).json({ success: false, message: 'Review not found' });
     }
@@ -153,6 +188,7 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
     res.status(400).json({ success: false, message: err.message });
   }
 });
+
 
 // DELETE a review by review_id
 router.delete('/:reviewID', validateToken, async (req, res) => {
