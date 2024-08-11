@@ -212,7 +212,7 @@ router.put("/profile", validateToken, async (req, res) => {
         activation: updatedUser.activation,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: "20s" }
     );
 
     res.status(200).json({
@@ -239,9 +239,7 @@ router.post("/profilepic", validateToken, async (req, res) => {
   const user = await UserDetails.findOne({
     where: { userID },
   });
-  const profilePicBase64 = user.profilePic? user.profilePic.toString('base64') : null;
-  profilepic = `data:image/png;base64,${profilePicBase64}`;
-
+  const profilepic = user.profilePic? user.profilePic.toString('base64') : null;
   res.json({ profilePic: profilepic });
 });
 

@@ -48,11 +48,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.DATE,
         allowNull: true,
       },
-      activation:{
+      activation: {
         type: DataTypes.BOOLEAN,
         allowNull: false,
         defaultValue: false,
-      }
+      },
     },
     {
       tableName: "Users",
@@ -65,9 +65,18 @@ module.exports = (sequelize, DataTypes) => {
       onDelete: "CASCADE",
       as: "details",
     });
-    User.hasMany(models.Item, { // Add this line to define the hasMany association
-      foreignKey: 'userID',
-      onDelete: 'CASCADE' // Enable cascading delete
+    User.hasMany(models.Item, {
+      // Add this line to define the hasMany association
+      foreignKey: "userID",
+      onDelete: "CASCADE", // Enable cascading delete
+    });
+    User.hasMany(models.Follow, {
+      foreignKey: "followerID",
+      as: "Following",
+    });
+    User.hasMany(models.Follow, {
+      foreignKey: "followedID",
+      as: "Followers",
     });
   };
 

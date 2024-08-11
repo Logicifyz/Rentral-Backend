@@ -20,6 +20,7 @@ const verificationRouter = require('./routes/verification');
 const profileRouter = require('./routes/userprofile'); 
 const webSocketAuth = require('./middlewares/websocketauth');
 const reviewsRouter = require('./routes/reviews');
+const followRouter = require('./routes/follow');
 
 const app = express();
 const server = createServer(app);
@@ -58,6 +59,7 @@ app.use('/orders', orderRouter);
 app.use('/items', itemRoutes);
 app.use('/user', userRouter); // Consider removing this as it's already included above
 app.use('/reviews', reviewsRouter);
+app.use('/api', followRouter)
 
 
 const onlineUsers = new Map();
