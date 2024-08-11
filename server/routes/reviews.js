@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { Reviews, Order, User, UserDetails } = require('../models');
+const { Reviews, Order, User, UserDetails, Item } = require('../models');
 const multer = require('multer');
 const { validateToken } = require('../middlewares/auth');
 const Joi = require('joi');
@@ -12,7 +12,6 @@ const upload = multer({ storage: storage, limits: { fileSize: 5 * 1024 * 1024 } 
 // Joi schemas
 const reviewSchema = Joi.object({
   orderID: Joi.string().uuid().required(),
-  revieweeID: Joi.number().integer().required(),
   rating: Joi.number().min(0).max(5).required(),
   reviewText: Joi.string().max(1000).allow(''),
   itemCondition: Joi.string().valid("Excellent", "Good", "Fair", "Poor").required(),
@@ -24,7 +23,7 @@ const updateReviewSchema = Joi.object({
   reviewText: Joi.string().max(1000).allow(''),
   itemCondition: Joi.string().valid("Excellent", "Good", "Fair", "Poor"),
   communicationWithOwner: Joi.string().valid("Excellent", "Good", "Fair", "Poor"),
-}).min(1); // At least one field must be present
+}).min(1);
 
 const reviewerDetailsSchema = Joi.object({
   userID: Joi.number().integer().required(),
@@ -38,50 +37,32 @@ const bufferToBase64 = (buffer) => {
   return null;
 };
 
-// GET all reviews for a specific user
-router.get('/user', validateToken, async (req, res) => {
-  try {
-    const userID = req.user.userID;
-
-    const reviews = await Reviews.findAll({
-      where: { reviewerID: userID },
-      include: [
-        { model: Order, as: 'order' },
-        { model: User, as: 'reviewee', attributes: ['username'] }
-      ]
-    });
-
-    const reviewsWithBase64Images = reviews.map(review => ({
-      ...review.toJSON(),
-      image: bufferToBase64(review.image)
-    }));
-
-    res.json({ success: true, data: reviewsWithBase64Images });
-  } catch (err) {
-    console.error('Error fetching reviews:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
 // GET all reviews
 router.get('/all', async (req, res) => {
-  console.log('Received request to fetch all reviews');
   try {
     const reviews = await Reviews.findAll({
       include: [
-        { model: Order, as: 'order' },
-        { model: User, as: 'reviewer', attributes: ['username'] },
-        { model: User, as: 'reviewee', attributes: ['username'] }
+        {
+          model: Order,
+          as: 'order',
+          include: [
+            { model: User, as: 'renter', attributes: ['userID', 'username'] },
+            { model: User, as: 'rentee', attributes: ['userID', 'username'] },
+            { model: Item, as: 'Item', attributes: ['name'] }
+          ]
+        }
       ]
     });
 
-    const reviewsWithBase64Images = reviews.map(review => ({
+    const reviewsWithDetails = reviews.map(review => ({
       ...review.toJSON(),
-      image: bufferToBase64(review.image)
+      image: bufferToBase64(review.image),
+      reviewerUsername: review.order.renter.username,
+      revieweeUsername: review.order.rentee.username,
+      itemName: review.order.Item.name
     }));
 
-    console.log('Fetched reviews:', reviewsWithBase64Images);
-    res.json({ success: true, data: reviewsWithBase64Images });
+    res.json({ success: true, data: reviewsWithDetails });
   } catch (err) {
     console.error('Error fetching reviews:', err);
     res.status(500).json({ success: false, message: err.message });
@@ -96,15 +77,30 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       return res.status(400).json({ success: false, message: error.details[0].message });
     }
 
-    const { orderID, revieweeID, rating, reviewText, itemCondition, communicationWithOwner } = value;
-    const reviewerID = req.user.userID;
+    const { orderID, rating, reviewText, itemCondition, communicationWithOwner } = value;
     const image = req.file ? req.file.buffer : null;
     const reviewDate = new Date();
 
+    // Fetch the order to get reviewer and reviewee information
+    const order = await Order.findByPk(orderID, {
+      include: [
+        { model: User, as: 'renter', attributes: ['userID', 'username'] },
+        { model: User, as: 'rentee', attributes: ['userID', 'username'] },
+        { model: Item, as: 'Item', attributes: ['name'] }
+      ]
+    });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    // Check if the current user is the renter (reviewer)
+    if (order.renterId !== req.user.userID) {
+      return res.status(403).json({ success: false, message: 'Not authorized to create this review' });
+    }
+
     const newReview = await Reviews.create({
       orderID,
-      reviewerID,
-      revieweeID,
       rating,
       reviewText,
       itemCondition,
@@ -113,12 +109,15 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       reviewDate
     });
 
-    const reviewWithBase64Image = {
+    const reviewWithDetails = {
       ...newReview.toJSON(),
-      image: bufferToBase64(newReview.image)
+      image: bufferToBase64(newReview.image),
+      reviewerUsername: order.renter.username,
+      revieweeUsername: order.rentee.username,
+      itemName: order.Item.name
     };
 
-    res.status(201).json({ success: true, data: reviewWithBase64Image });
+    res.status(201).json({ success: true, data: reviewWithDetails });
   } catch (err) {
     console.error('Error creating review:', err);
     res.status(400).json({ success: false, message: err.message });
@@ -130,17 +129,27 @@ router.get('/:reviewID', async (req, res) => {
   try {
     const review = await Reviews.findByPk(req.params.reviewID, {
       include: [
-        { model: Order, as: 'order' },
-        { model: User, as: 'reviewer', attributes: ['username'] },
-        { model: User, as: 'reviewee', attributes: ['username'] }
+        {
+          model: Order,
+          as: 'order',
+          include: [
+            { model: User, as: 'renter', attributes: ['userID', 'username'] },
+            { model: User, as: 'rentee', attributes: ['userID', 'username'] },
+            { model: Item, as: 'Item', attributes: ['name'] }
+          ]
+        }
       ]
     });
+
     if (review) {
-      const reviewWithBase64Image = {
+      const reviewWithDetails = {
         ...review.toJSON(),
-        image: bufferToBase64(review.image)
+        image: bufferToBase64(review.image),
+        reviewerUsername: review.order.renter.username,
+        revieweeUsername: review.order.rentee.username,
+        itemName: review.order.Item.name
       };
-      res.json({ success: true, data: reviewWithBase64Image });
+      res.json({ success: true, data: reviewWithDetails });
     } else {
       res.status(404).json({ success: false, message: 'Review not found' });
     }
@@ -161,9 +170,22 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
     const { rating, reviewText, itemCondition, communicationWithOwner } = value;
     const image = req.file ? req.file.buffer : undefined;
 
-    const review = await Reviews.findByPk(req.params.reviewID);
+    const review = await Reviews.findByPk(req.params.reviewID, {
+      include: [
+        {
+          model: Order,
+          as: 'order',
+          include: [
+            { model: User, as: 'renter', attributes: ['userID', 'username'] },
+            { model: User, as: 'rentee', attributes: ['userID', 'username'] },
+            { model: Item, as: 'Item', attributes: ['name'] }
+          ]
+        }
+      ]
+    });
+
     if (review) {
-      if (review.reviewerID !== req.user.userID) {
+      if (review.order.renterId !== req.user.userID) {
         return res.status(403).json({ success: false, message: 'Not authorized to update this review' });
       }
 
@@ -173,13 +195,29 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
       }
       await review.update(updatedData);
 
-      const updatedReview = await Reviews.findByPk(req.params.reviewID);
-      const reviewWithBase64Image = {
+      const updatedReview = await Reviews.findByPk(req.params.reviewID, {
+        include: [
+          {
+            model: Order,
+            as: 'order',
+            include: [
+              { model: User, as: 'renter', attributes: ['userID', 'username'] },
+              { model: User, as: 'rentee', attributes: ['userID', 'username'] },
+              { model: Item, as: 'Item', attributes: ['name'] }
+            ]
+          }
+        ]
+      });
+
+      const reviewWithDetails = {
         ...updatedReview.toJSON(),
-        image: bufferToBase64(updatedReview.image)
+        image: bufferToBase64(updatedReview.image),
+        reviewerUsername: updatedReview.order.renter.username,
+        revieweeUsername: updatedReview.order.rentee.username,
+        itemName: updatedReview.order.Item.name
       };
 
-      res.json({ success: true, data: reviewWithBase64Image });
+      res.json({ success: true, data: reviewWithDetails });
     } else {
       res.status(404).json({ success: false, message: 'Review not found' });
     }
@@ -189,13 +227,14 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
   }
 });
 
-
 // DELETE a review by review_id
 router.delete('/:reviewID', validateToken, async (req, res) => {
   try {
-    const review = await Reviews.findByPk(req.params.reviewID);
+    const review = await Reviews.findByPk(req.params.reviewID, {
+      include: [{ model: Order, as: 'order' }]
+    });
     if (review) {
-      if (review.reviewerID !== req.user.userID) {
+      if (review.order.renterId !== req.user.userID) {
         return res.status(403).json({ success: false, message: 'Not authorized to delete this review' });
       }
       await review.destroy();
