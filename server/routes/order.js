@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { Order, ChatRoom, Message } = require('../models');
 const { Op } = require('sequelize');
+const { Order, ChatRoom, Message, Item, User, ItemImage } = require('../models');
 
 // Create a new order (rental offer)
 router.post('/', async (req, res) => {
@@ -46,7 +46,7 @@ router.post('/', async (req, res) => {
             room_id: room_id,
             type: 'offer',
             status: 'sent',
-            listing_id: listingId,  // Include listing_id here
+            listing_id: listingId,
         });
 
         const io = req.app.get('socketio');
@@ -112,7 +112,7 @@ router.put('/:id', async (req, res) => {
             receiver_id: receiver_id,
             room_id: order.room_id,
             type: 'offer',
-            listing_id: order.listingId,  // Include listing_id here
+            listing_id: order.listingId,
         });
 
         // Emit the updated order via WebSocket so that all connected clients get the update.
@@ -125,5 +125,33 @@ router.put('/:id', async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 });
+
+// Fetch active rentals for a specific user
+router.get('/user/:userId/active-rentals', async (req, res) => {
+    try {
+        const userId = req.params.userId;
+        const activeRentals = await Order.findAll({
+            where: {
+                renterId: userId,  // Only include orders where the user is the renter
+                status: 'active'
+            },
+            include: [
+                {
+                    model: Item,
+                    as: 'item',
+                    include: [{ model: ItemImage, as: 'images' }]
+                },
+                { model: User, as: 'renter' },
+                { model: User, as: 'rentee' },
+                { model: ChatRoom, as: 'chatRoom' }
+            ]
+        });
+        res.status(200).json(activeRentals);
+    } catch (error) {
+        console.error('Error fetching active rentals:', error.stack);
+        res.status(500).json({ error: 'Failed to fetch active rentals', details: error.message });
+    }
+});
+
 
 module.exports = router;
