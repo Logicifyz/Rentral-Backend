@@ -10,11 +10,15 @@ module.exports = (sequelize, DataTypes) => {
       orderID: {
         type: DataTypes.UUID,
         allowNull: false,
+        references: {
+          model: 'Orders',
+          key: 'orderID',
+        },
       },
       title: {
         type: DataTypes.STRING(100),
         allowNull: false,
-      },
+      }, 
       rating: {
         type: DataTypes.DECIMAL(2, 1),
         allowNull: false,

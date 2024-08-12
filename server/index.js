@@ -26,7 +26,7 @@ const rewardRouter = require('./routes/reward'); // Reward Router
 const { AsyncLocalStorage } = require('async_hooks');
 const webSocketAuth = require('./middlewares/websocketauth');
 const followRouter = require('./routes/follow');
-const contactRouter = require('./routes/contactus');
+const contactRouter = require('./routes/contactus')
 
 
 // Initialize Express App

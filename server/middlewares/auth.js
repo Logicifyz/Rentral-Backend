@@ -13,7 +13,6 @@ const validateToken = (req, res, next) => {
 
     // Decode the token without verifying
     const decodedToken = decode(accessToken);
-    console.log("Decoded Token:", decodedToken);
     // Verify the token
     const payload = verify(accessToken, JWT_SECRET);
 

@@ -28,7 +28,7 @@ module.exports = (sequelize, DataTypes) => {
     community: {
       type: DataTypes.STRING,
       allowNull: false,
-    },
+    }, 
     condition: {
       type: DataTypes.STRING,
       allowNull: false,

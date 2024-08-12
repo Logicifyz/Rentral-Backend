@@ -131,12 +131,16 @@ router.get("/profile", validateToken, async (req, res) => {
       return res.status(404).json({ message: "User profile not found" });
     }
 
+
+
     res.status(200).json({
       user: {
         userID: UserDetails.userID,
         email: UserDetails.email,
         username: user.username,
         ...userDetails.dataValues,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
       },
     });
   } catch (error) {

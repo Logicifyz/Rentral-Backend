@@ -79,7 +79,7 @@ module.exports = (sequelize, DataTypes) => {
           foreignKey: 'listingId',
           as: 'item',
           onDelete: 'CASCADE',
-      });
+      }); 
 
       Order.belongsTo(models.User, {
           foreignKey: 'renterId',

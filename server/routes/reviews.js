@@ -36,73 +36,6 @@ const bufferToBase64 = (buffer) => {
   return null;
 };
 
-// GET all reviews with filtering options
-router.get('/all', async (req, res) => {
-  try {
-    const { filter, order = 'DESC' } = req.query;
-    let whereClause = {};
-    let orderClause = [['reviewDate', order]];
-
-    if (filter === 'fromRenter') {
-      whereClause = { isFromRenter: true };
-    } else if (filter === 'fromRentee') {
-      whereClause = { isFromRenter: false };
-    }
-
-    const reviews = await Reviews.findAll({
-      where: whereClause,
-      include: [
-        {
-          model: Order,
-          as: 'order',
-          include: [
-            { 
-              model: User, 
-              as: 'renter', 
-              attributes: ['userID', 'username'],
-              include: [
-                { 
-                  model: UserDetails, 
-                  as: 'details',
-                  attributes: ['profilePic'] 
-                }
-              ]
-            },
-            { 
-              model: User, 
-              as: 'rentee', 
-              attributes: ['userID', 'username'],
-              include: [
-                { 
-                  model: UserDetails, 
-                  as: 'details',
-                  attributes: ['profilePic'] 
-                }
-              ]
-            },
-            { model: Item, as: 'Item', attributes: ['name'] }
-          ]
-        }
-      ],
-      order: orderClause
-    });
-
-    const reviewsWithDetails = reviews.map(review => ({
-      ...review.toJSON(),
-      image: bufferToBase64(review.image),
-      reviewerUsername: review.isFromRenter ? review.order.renter.username : review.order.rentee.username,
-      revieweeUsername: review.isFromRenter ? review.order.rentee.username : review.order.renter.username,
-      reviewerProfilePic: bufferToBase64(review.isFromRenter ? review.order.renter.details?.profilePic : review.order.rentee.details?.profilePic),
-      revieweeProfilePic: bufferToBase64(review.isFromRenter ? review.order.rentee.details?.profilePic : review.order.renter.details?.profilePic),
-      itemName: review.order.Item.name,
-    }));
-
-    res.json({ success: true, data: reviewsWithDetails });
-  } catch (err) {
-    console.error('Error fetching reviews:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
 
 // POST a new review
 router.post('/', upload.single('image'), validateToken, async (req, res) => {
@@ -174,52 +107,7 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
   }
 });
 
-// GET a single review by review_id
-router.get('/:reviewID', async (req, res) => {
-  try {
-    const review = await Reviews.findByPk(req.params.reviewID, {
-      include: [
-        {
-          model: Order,
-          as: 'order',
-          include: [
-            { 
-              model: User, 
-              as: 'renter', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { 
-              model: User, 
-              as: 'rentee', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { model: Item, as: 'Item', attributes: ['name'] }
-          ]
-        }
-      ]
-    });
-
-    if (review) {
-      const reviewWithDetails = {
-        ...review.toJSON(),
-        image: bufferToBase64(review.image),
-        reviewerUsername: review.isFromRenter ? review.order.renter.username : review.order.rentee.username,
-        revieweeUsername: review.isFromRenter ? review.order.rentee.username : review.order.renter.username,
-        reviewerProfilePic: bufferToBase64(review.isFromRenter ? review.order.renter.details?.profilePic : review.order.rentee.details?.profilePic),
-        revieweeProfilePic: bufferToBase64(review.isFromRenter ? review.order.rentee.details?.profilePic : review.order.renter.details?.profilePic),
-        itemName: review.order.Item.name,
-      };
-      res.json({ success: true, data: reviewWithDetails });
-    } else {
-      res.status(404).json({ success: false, message: 'Review not found' });
-    }
-  } catch (err) {
-    console.error('Error fetching review:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
+// GET a single review by 
 
 // PATCH (update) a review by review_id
 router.patch('/:reviewID', validateToken, upload.single('image'), async (req, res) => {
@@ -334,190 +222,48 @@ router.delete('/:reviewID', validateToken, async (req, res) => {
   }
 });
 
-// GET reviews for a specific order
-router.get('/order/:orderID', async (req, res) => {
+// GET reviews for a specific 
+router.get('/reviews/:userID', async (req, res) => {
   try {
+    const { userID } = req.params;
+
+    // Fetch all orders where the user is the rentee
+    const orders = await Order.findAll({
+      where: {
+        renteeId: userID
+      }
+    });
+
+    // Extract all order IDs
+    const orderIDs = orders.map(order => order.orderid);
+
+    // Fetch reviews for these orders where isFromRenter is 1
     const reviews = await Reviews.findAll({
-      where: { orderID: req.params.orderID },
-      include: [
-        {
-          model: Order,
-          as: 'order',
-          include: [
-            { 
-              model: User, 
-              as: 'renter', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { 
-              model: User, 
-              as: 'rentee', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { model: Item, as: 'Item', attributes: ['name'] }
-          ]
-        }
-      ]
+      where: {
+        orderID: {
+          [Op.in]: orderIDs
+        },
+        isFromRenter: 1 // Only include reviews where isFromRenter is 1
+      }
     });
 
-    const reviewsWithDetails = reviews.map(review => ({
-      ...review.toJSON(),
-      image: bufferToBase64(review.image),
-      reviewerUsername: review.isFromRenter ? review.order.renter.username : review.order.rentee.username,
-      revieweeUsername: review.isFromRenter ? review.order.rentee.username : review.order.renter.username,
-      reviewerProfilePic: bufferToBase64(review.isFromRenter ? review.order.renter.details?.profilePic : review.order.rentee.details?.profilePic),
-      revieweeProfilePic: bufferToBase64(review.isFromRenter ? review.order.rentee.details?.profilePic : review.order.renter.details?.profilePic),
-      itemName: review.order.Item.name,
-    }));
+    // Combine reviews with corresponding orders
+    const detailedReviews = reviews.map(review => {
+      const order = orders.find(order => order.orderid === review.orderID);
 
-    res.json({ success: true, data: reviewsWithDetails });
-  } catch (err) {
-    console.error('Error fetching reviews for order:', err);
-    res.status(500).json({ success: false, message: err.message });
+      return {
+        ...review.toJSON(),
+        order: order.toJSON()
+      };
+    });
+
+    res.json({ success: true, reviews: detailedReviews });
+  } catch (error) {
+    console.error('Error fetching reviews:', error.message);
+    res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// GET reviews by a specific user (as reviewer)
-router.get('/user/:userID/given', async (req, res) => {
-  try {
-    const reviews = await Reviews.findAll({
-      include: [
-        {
-          model: Order,
-          as: 'order',
-          include: [
-            { 
-              model: User, 
-              as: 'renter', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { 
-              model: User, 
-              as: 'rentee', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { model: Item, as: 'Item', attributes: ['name'] }
-          ],
-          where: {
-            [Op.or]: [
-              { renterId: req.params.userID, '$Reviews.isFromRenter$': true },
-              { renteeId: req.params.userID, '$Reviews.isFromRenter$': false }
-            ]
-          }
-        }
-      ]
-    });
 
-    const reviewsWithDetails = reviews.map(review => ({
-      ...review.toJSON(),
-      image: bufferToBase64(review.image),
-      reviewerUsername: review.isFromRenter ? review.order.renter.username : review.order.rentee.username,
-      revieweeUsername: review.isFromRenter ? review.order.rentee.username : review.order.renter.username,
-      reviewerProfilePic: bufferToBase64(review.isFromRenter ? review.order.renter.details?.profilePic : review.order.rentee.details?.profilePic),
-      revieweeProfilePic: bufferToBase64(review.isFromRenter ? review.order.rentee.details?.profilePic : review.order.renter.details?.profilePic),
-      itemName: review.order.Item.name,
-    }));
-
-    res.json({ success: true, data: reviewsWithDetails });
-  } catch (err) {
-    console.error('Error fetching reviews given by user:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// GET reviews for a specific user (as reviewee)
-router.get('/user/:userID/received', async (req, res) => {
-  try {
-    const reviews = await Reviews.findAll({
-      include: [
-        {
-          model: Order,
-          as: 'order',
-          include: [
-            { 
-              model: User, 
-              as: 'renter', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { 
-              model: User, 
-              as: 'rentee', 
-              attributes: ['userID', 'username'],
-              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
-            },
-            { model: Item, as: 'Item', attributes: ['name'] }
-          ],
-          where: {
-            [Op.or]: [
-              { renterId: req.params.userID, '$Reviews.isFromRenter$': false },
-              { renteeId: req.params.userID, '$Reviews.isFromRenter$': true }
-            ]
-          }
-        }
-      ]
-    });
-
-    const reviewsWithDetails = reviews.map(review => ({
-      ...review.toJSON(),
-      image: bufferToBase64(review.image),
-      reviewerUsername: review.isFromRenter ? review.order.renter.username : review.order.rentee.username,
-      revieweeUsername: review.isFromRenter ? review.order.rentee.username : review.order.renter.username,
-      reviewerProfilePic: bufferToBase64(review.isFromRenter ? review.order.renter.details?.profilePic : review.order.rentee.details?.profilePic),
-      revieweeProfilePic: bufferToBase64(review.isFromRenter ? review.order.rentee.details?.profilePic : review.order.renter.details?.profilePic),
-      itemName: review.order.Item.name,
-    }));
-
-    res.json({ success: true, data: reviewsWithDetails });
-  } catch (err) {
-    console.error('Error fetching reviews received by user:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// GET average rating for a user
-router.get('/user/:userID/average-rating', async (req, res) => {
-  try {
-    const result = await Reviews.findOne({
-      attributes: [
-        [sequelize.fn('AVG', sequelize.col('rating')), 'averageRating'],
-        [sequelize.fn('COUNT', sequelize.col('reviewID')), 'totalReviews']
-      ],
-      include: [
-        {
-          model: Order,
-          as: 'order',
-          attributes: [],
-          where: {
-            [Op.or]: [
-              { renterId: req.params.userID, '$Reviews.isFromRenter$': false },
-              { renteeId: req.params.userID, '$Reviews.isFromRenter$': true }
-            ]
-          }
-        }
-      ],
-      raw: true
-    });
-
-    if (result) {
-      res.json({ 
-        success: true, 
-        data: {
-          averageRating: parseFloat(result.averageRating).toFixed(1),
-          totalReviews: result.totalReviews
-        }
-      });
-    } else {
-      res.json({ success: true, data: { averageRating: 0, totalReviews: 0 } });
-    }
-  } catch (err) {
-    console.error('Error calculating average rating:', err);
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
 
 module.exports = router;
