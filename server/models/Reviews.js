@@ -11,6 +11,10 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: false,
       },
+      title: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+      },
       rating: {
         type: DataTypes.DECIMAL(2, 1),
         allowNull: false,

@@ -12,6 +12,7 @@ const upload = multer({ storage: storage, limits: { fileSize: 5 * 1024 * 1024 } 
 // Joi schemas
 const reviewSchema = Joi.object({
   orderID: Joi.string().uuid().required(),
+  title: Joi.string().max(100).required(),
   rating: Joi.number().min(0).max(5).required(),
   reviewText: Joi.string().max(1000).allow(''),
   itemCondition: Joi.string().valid("Excellent", "Good", "Fair", "Poor").required(),
@@ -19,6 +20,7 @@ const reviewSchema = Joi.object({
 });
 
 const updateReviewSchema = Joi.object({
+  title: Joi.string().max(100),
   rating: Joi.number().min(0).max(5),
   reviewText: Joi.string().max(1000).allow(''),
   itemCondition: Joi.string().valid("Excellent", "Good", "Fair", "Poor"),
@@ -46,7 +48,18 @@ router.get('/all', async (req, res) => {
           model: Order,
           as: 'order',
           include: [
-            { model: User, as: 'renter', attributes: ['userID', 'username'] },
+            { 
+              model: User, 
+              as: 'renter', 
+              attributes: ['userID', 'username'],
+              include: [
+                { 
+                  model: UserDetails, 
+                  as: 'details', // Corrected: Using the 'details' alias
+                  attributes: ['profilePic'] 
+                }
+              ]
+            },
             { model: User, as: 'rentee', attributes: ['userID', 'username'] },
             { model: Item, as: 'Item', attributes: ['name'] }
           ]
@@ -59,7 +72,8 @@ router.get('/all', async (req, res) => {
       image: bufferToBase64(review.image),
       reviewerUsername: review.order.renter.username,
       revieweeUsername: review.order.rentee.username,
-      itemName: review.order.Item.name
+      itemName: review.order.Item.name,
+      reviewerProfilePic: bufferToBase64(review.order.renter.details?.profilePic)
     }));
 
     res.json({ success: true, data: reviewsWithDetails });
@@ -77,14 +91,18 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       return res.status(400).json({ success: false, message: error.details[0].message });
     }
 
-    const { orderID, rating, reviewText, itemCondition, communicationWithOwner } = value;
+    const { orderID, title, rating, reviewText, itemCondition, communicationWithOwner } = value;
     const image = req.file ? req.file.buffer : null;
     const reviewDate = new Date();
 
-    // Fetch the order to get reviewer and reviewee information
     const order = await Order.findByPk(orderID, {
       include: [
-        { model: User, as: 'renter', attributes: ['userID', 'username'] },
+        { 
+          model: User, 
+          as: 'renter', 
+          attributes: ['userID', 'username'],
+          include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }] // Corrected
+        },
         { model: User, as: 'rentee', attributes: ['userID', 'username'] },
         { model: Item, as: 'Item', attributes: ['name'] }
       ]
@@ -94,13 +112,13 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    // Check if the current user is the renter (reviewer)
     if (order.renterId !== req.user.userID) {
       return res.status(403).json({ success: false, message: 'Not authorized to create this review' });
     }
 
     const newReview = await Reviews.create({
       orderID,
+      title,
       rating,
       reviewText,
       itemCondition,
@@ -114,7 +132,8 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       image: bufferToBase64(newReview.image),
       reviewerUsername: order.renter.username,
       revieweeUsername: order.rentee.username,
-      itemName: order.Item.name
+      itemName: order.Item.name,
+      reviewerProfilePic: bufferToBase64(order.renter.details?.profilePic)
     };
 
     res.status(201).json({ success: true, data: reviewWithDetails });
@@ -133,7 +152,12 @@ router.get('/:reviewID', async (req, res) => {
           model: Order,
           as: 'order',
           include: [
-            { model: User, as: 'renter', attributes: ['userID', 'username'] },
+            { 
+              model: User, 
+              as: 'renter', 
+              attributes: ['userID', 'username'],
+              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }] // Corrected
+            },
             { model: User, as: 'rentee', attributes: ['userID', 'username'] },
             { model: Item, as: 'Item', attributes: ['name'] }
           ]
@@ -147,7 +171,8 @@ router.get('/:reviewID', async (req, res) => {
         image: bufferToBase64(review.image),
         reviewerUsername: review.order.renter.username,
         revieweeUsername: review.order.rentee.username,
-        itemName: review.order.Item.name
+        itemName: review.order.Item.name,
+        reviewerProfilePic: bufferToBase64(review.order.renter.details?.profilePic)
       };
       res.json({ success: true, data: reviewWithDetails });
     } else {
@@ -167,7 +192,7 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
       return res.status(400).json({ success: false, message: error.details[0].message });
     }
 
-    const { rating, reviewText, itemCondition, communicationWithOwner } = value;
+    const { title, rating, reviewText, itemCondition, communicationWithOwner } = value;
     const image = req.file ? req.file.buffer : undefined;
 
     const review = await Reviews.findByPk(req.params.reviewID, {
@@ -176,7 +201,12 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
           model: Order,
           as: 'order',
           include: [
-            { model: User, as: 'renter', attributes: ['userID', 'username'] },
+            { 
+              model: User, 
+              as: 'renter', 
+              attributes: ['userID', 'username'],
+              include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }] // Corrected
+            },
             { model: User, as: 'rentee', attributes: ['userID', 'username'] },
             { model: Item, as: 'Item', attributes: ['name'] }
           ]
@@ -189,7 +219,7 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
         return res.status(403).json({ success: false, message: 'Not authorized to update this review' });
       }
 
-      const updatedData = { rating, reviewText, itemCondition, communicationWithOwner };
+      const updatedData = { title, rating, reviewText, itemCondition, communicationWithOwner };
       if (image !== undefined) {
         updatedData.image = image;
       }
@@ -201,7 +231,12 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
             model: Order,
             as: 'order',
             include: [
-              { model: User, as: 'renter', attributes: ['userID', 'username'] },
+              { 
+                model: User, 
+                as: 'renter', 
+                attributes: ['userID', 'username'],
+                include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }] // Corrected
+              },
               { model: User, as: 'rentee', attributes: ['userID', 'username'] },
               { model: Item, as: 'Item', attributes: ['name'] }
             ]
@@ -214,7 +249,8 @@ router.patch('/:reviewID', validateToken, upload.single('image'), async (req, re
         image: bufferToBase64(updatedReview.image),
         reviewerUsername: updatedReview.order.renter.username,
         revieweeUsername: updatedReview.order.rentee.username,
-        itemName: updatedReview.order.Item.name
+        itemName: updatedReview.order.Item.name,
+        reviewerProfilePic: bufferToBase64(updatedReview.order.renter.details?.profilePic)
       };
 
       res.json({ success: true, data: reviewWithDetails });
