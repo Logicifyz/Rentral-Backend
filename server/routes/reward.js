@@ -252,8 +252,7 @@ router.post('/:id/redeem', async (req, res) => {
     }
 });
 
-
-
+// Get points of a user by userID
 // Get points of a user by userID
 router.get('/user/:userID', async (req, res) => {
     try {

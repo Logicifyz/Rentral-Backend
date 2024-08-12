@@ -108,12 +108,6 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       const listed_date = new Date(); // Default to current date
       const newItem = await Item.create({ name, description, price, image, category, community, condition, listed_date, userID });
 
-      // Update user's points
-      const user = await UserDetails.findByPk(userID);
-      if (user) {
-          user.points += 10; // Award 10 points for listing a new item
-          await user.save();
-      }
 
       res.status(201).json(newItem);
   } catch (err) {
