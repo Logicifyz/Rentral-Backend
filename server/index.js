@@ -9,10 +9,9 @@ const { sequelize } = require('./models');
 const itemRoutes = require('./routes/items');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
-const webSocketAuth = require('./middlewares/websocketauth');
+
 
 // Importing Routes
-const itemRoutes = require('./routes/items');
 const userRouter = require('./routes/user');
 const messageRouter = require('./routes/message');
 const passwordResetRouter = require('./routes/passwordreset');
