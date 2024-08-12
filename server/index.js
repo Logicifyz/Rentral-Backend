@@ -21,6 +21,7 @@ const profileRouter = require('./routes/userprofile');
 const webSocketAuth = require('./middlewares/websocketauth');
 const reviewsRouter = require('./routes/reviews');
 const followRouter = require('./routes/follow');
+const contactRouter = require('./routes/contactus');
 
 const app = express();
 const server = createServer(app);
@@ -47,6 +48,7 @@ app.use(bodyParser.json());
 app.use(cors());
 
 // Routes
+app.use('/api', contactRouter);
 app.use('/api', userRouter);
 app.use('/api', profileRouter);
 app.use('/api', verificationRouter);
