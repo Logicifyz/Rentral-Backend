@@ -37,6 +37,10 @@ module.exports = (sequelize, DataTypes) => {
       image: {
         type: DataTypes.BLOB("long"),
         allowNull: true,
+      },
+      isFromRenter: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
       }
     },
     {
@@ -44,13 +48,11 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: false,
     }
   );
-
   Reviews.associate = (models) => {
     Reviews.belongsTo(models.Order, {
       foreignKey: 'orderID',
       as: 'order'
     });
   };
-
   return Reviews;
 };
