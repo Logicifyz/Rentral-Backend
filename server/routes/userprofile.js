@@ -120,6 +120,7 @@ router.post("/otherprofile", async (req, res) => {
 
 router.get("/profile", validateToken, async (req, res) => {
   try {
+    console.log("Fetching user profile for userID:", req.user.userID);
     const userDetails = await UserDetails.findOne({
       where: { userID: req.user.userID },
     });
@@ -212,7 +213,7 @@ router.put("/profile", validateToken, async (req, res) => {
         activation: updatedUser.activation,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: "20s" }
     );
 
     res.status(200).json({
@@ -231,6 +232,16 @@ router.put("/profile", validateToken, async (req, res) => {
       res.status(500).json({ message: error.message });
     }
   }
+});
+
+router.post("/profilepic", validateToken, async (req, res) => {
+  const { userID } = req.body;  
+  
+  const user = await UserDetails.findOne({
+    where: { userID },
+  });
+  const profilepic = user.profilePic? user.profilePic.toString('base64') : null;
+  res.json({ profilePic: profilepic });
 });
 
 router.delete("/profile", validateToken, async (req, res) => {

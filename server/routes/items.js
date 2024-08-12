@@ -27,6 +27,7 @@ router.get('/user', validateToken, async (req, res) => {
 
 router.post('/otheruser', async (req, res) => {
   try {
+    const { userID } = req.body; // Get the user ID from the request body
     const { userID } = req.body;
     console.log('Fetching items for user ID:', userID);
 
