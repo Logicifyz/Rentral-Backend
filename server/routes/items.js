@@ -98,7 +98,6 @@ router.post('/itemOwner', async (req, res) => {
 
 
 
-
 // POST a new item
 router.post('/', upload.single('image'), validateToken, async (req, res) => {
   try {
@@ -106,10 +105,38 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       const userID = req.user.userID; // Get userID from token
       const image = req.file ? req.file.buffer : null;
       const listed_date = new Date(); // Default to current date
-      const newItem = await Item.create({ name, description, price, image, category, community, condition, listed_date, userID });
+      
+      // Create the new item
+      const newItem = await Item.create({ 
+          name, 
+          description, 
+          price, 
+          image, 
+          category, 
+          community, 
+          condition, 
+          listed_date, 
+          userID 
+      });
 
+      // Credit points to the user for posting an item
+      const pointsToCredit = 20; // Example: 20 points per item posted
+      const userDetails = await UserDetails.findOne({ where: { userID } });
 
-      res.status(201).json(newItem);
+      if (!userDetails) {
+          return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Update user's points
+      userDetails.points += pointsToCredit;
+      userDetails.pointsEarned += pointsToCredit; // Add to pointsEarned
+      userDetails.updateTier(); // Update tier based on new points total
+      await userDetails.save();
+
+      res.status(201).json({
+          newItem,
+          userDetails
+      });
   } catch (err) {
       res.status(400).json({ message: err.message });
   }

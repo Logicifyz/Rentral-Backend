@@ -141,6 +141,7 @@ router.get('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Reward not found' });
         }
         res.status(200).json(reward);
+        console.log(reward)
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -326,3 +327,17 @@ router.get('/user/:userID', async (req, res) => {
 
 
 module.exports = router;
+
+// // Credit points to the user for posting an item
+// const pointsToCredit = 20; // Example: 20 points per item posted
+// const userDetails = await UserDetails.findOne({ where: { userID } });
+
+// if (!userDetails) {
+//     return res.status(404).json({ error: 'User not found' });
+// }
+
+// // Update user's points
+// userDetails.points += pointsToCredit;
+// userDetails.pointsEarned += pointsToCredit; // Add to pointsEarned
+// userDetails.updateTier(); // Update tier based on new points total
+// await userDetails.save();
