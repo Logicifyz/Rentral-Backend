@@ -27,6 +27,7 @@ router.post("/follow", async (req, res) => {
 router.delete("/unfollow", async (req, res) => {
     try {
         const { followerID, followedID } = req.body;
+        console.log(followerID, followedID);
         const follow = await Follow.findOne({ where: { followerID, followedID } });
         if (!follow) {
             return res.status(404).json({ error: 'Follow relationship not found.' });

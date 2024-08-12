@@ -120,6 +120,7 @@ router.post("/otherprofile", async (req, res) => {
 
 router.get("/profile", validateToken, async (req, res) => {
   try {
+    console.log("Fetching user profile for userID:", req.user.userID);
     const userDetails = await UserDetails.findOne({
       where: { userID: req.user.userID },
     });
