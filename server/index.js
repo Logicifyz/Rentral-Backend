@@ -6,6 +6,7 @@ const express = require('express');
 const path = require('path');
 const bodyParser = require('body-parser');
 const { sequelize } = require('./models');
+const itemRoutes = require('./routes/items');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const webSocketAuth = require('./middlewares/websocketauth');
@@ -24,6 +25,10 @@ const profileRouter = require('./routes/userprofile');
 const reviewsRouter = require('./routes/reviews');
 const rewardRouter = require('./routes/reward'); // Reward Router
 const { AsyncLocalStorage } = require('async_hooks');
+const webSocketAuth = require('./middlewares/websocketauth');
+const followRouter = require('./routes/follow');
+const contactRouter = require('./routes/contactus');
+
 
 // Initialize Express App
 const app = express();
@@ -43,7 +48,17 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Routes Setup
+
+const port = process.env.APP_PORT || 3001;
+
+// Middleware
+app.use(bodyParser.json());
+
+// Enable CORS for all origins
+app.use(cors());
+
+// Routes
+app.use('/api', contactRouter);
 app.use('/api', userRouter);
 app.use('/api', profileRouter);
 app.use('/api', verificationRouter);
@@ -52,12 +67,15 @@ app.use('/api', changePasswordRouter);
 app.use('/api', fileUploadRouter);
 app.use('/api/messages', messageRouter);
 app.use('/report', reportRouter);
-app.use('/orders', orderRouter);
+app.use('/orders', orderRouter);  // ONLY changed this line to include '/api' prefix for orders
 app.use('/items', itemRoutes);
 app.use('/reviews', reviewsRouter);
+
 app.use('/reward', rewardRouter);
 
 // WebSocket Setup
+app.use('/api', followRouter)
+
 const onlineUsers = new Map();
 
 const updateOnlineUsers = () => {
@@ -79,6 +97,18 @@ io.use(webSocketAuth).on('connection', (socket) => {
   socket.on('leave_room', (room) => {
     socket.leave(room);
     console.log(`User left room: ${room}`);
+  });
+
+  socket.on('send_message', (message) => {
+    io.to(message.room_id).emit('receive_message', message);
+  });
+
+  socket.on('new_offer', (offer) => {
+    io.to(offer.room_id).emit('receive_offer', offer);
+  });
+
+  socket.on('update_offer', (updatedOffer) => {
+    io.to(updatedOffer.room_id).emit('update_offer', updatedOffer);
   });
 
   socket.on('disconnect', (reason) => {

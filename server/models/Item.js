@@ -3,55 +3,55 @@ module.exports = (sequelize, DataTypes) => {
     listing_id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
-      primaryKey: true
+      primaryKey: true,
     },
     userID: {
       type: DataTypes.INTEGER,
-      allowNull: false
+      allowNull: false,
     },
     name: {
       type: DataTypes.STRING,
-      allowNull: false
+      allowNull: false,
     },
     description: {
       type: DataTypes.TEXT,
-      allowNull: false
+      allowNull: false,
     },
     price: {
       type: DataTypes.DECIMAL(10, 2),
-      allowNull: false
-    },
-    image: {
-      type: DataTypes.BLOB('long'),
-      allowNull: true
+      allowNull: false,
     },
     category: {
       type: DataTypes.STRING,
-      allowNull: false
+      allowNull: false,
     },
     community: {
       type: DataTypes.STRING,
-      allowNull: false
+      allowNull: false,
     },
     condition: {
       type: DataTypes.STRING,
-      allowNull: false
+      allowNull: false,
     },
     listed_date: {
       type: DataTypes.DATE,
       defaultValue: DataTypes.NOW,
-      allowNull: false
-    }
+      allowNull: false,
+    },
   }, {
-    tableName: 'Items'
+    tableName: 'Items',
   });
 
   Item.associate = models => {
     Item.belongsTo(models.User, {
       foreignKey: 'userID',
-      onDelete: 'CASCADE' // Enable cascading delete
+      onDelete: 'CASCADE', // Enable cascading delete
     });
-    Item.hasMany(models.ChatRoom, { foreignKey: 'listing_id' });
+    Item.hasMany(models.ChatRoom, {
+      foreignKey: 'listing_id',
+      onDelete: 'SET NULL' // Set listing_id to null in ChatRoom when the item is deleted
+    });
+    Item.hasMany(models.ItemImage, { foreignKey: 'itemId', as: 'images' });
   };
 
   return Item;

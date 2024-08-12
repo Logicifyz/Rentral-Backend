@@ -9,8 +9,6 @@ const webSocketAuth = async (socket, next) => {
   if (token) {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      console.log('Decoded token:', decoded); // Debug log
-
       const session = await db.Session.findOne({
         where: { session_id: token }
       });

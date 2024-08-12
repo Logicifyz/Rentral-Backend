@@ -1,5 +1,5 @@
 const express = require('express');
-const { Message, User, ChatRoom, Item } = require('../models');
+const { Message, User, ChatRoom, Item, ItemImage, Order, UserDetails } = require('../models'); // Ensure ItemImage and Order are imported
 const { Op } = require('sequelize');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth');
@@ -10,74 +10,72 @@ const messageSchema = Joi.object({
   content: Joi.string().required(),
   receiver_id: Joi.number().integer().required(),
   listing_id: Joi.string().required(),
+  type: Joi.string().valid('text', 'offer').default('text')
 });
 
 const updateMessageSchema = Joi.object({
   content: Joi.string().required(),
 });
 
-// POST /create-chat API to create a chat room
 router.post('/create-chat', validateToken, async (req, res) => {
   try {
-    const { receiver_id, listing_id } = req.body;
+      const { receiver_id, listing_id } = req.body;
 
-    // Find the receiver user by ID
-    const receiver = await User.findByPk(receiver_id);
-    if (!receiver) {
-      return res.status(404).json({ message: 'Receiver not found' });
-    }
+      const receiver = await User.findByPk(receiver_id);
+      if (!receiver) {
+          return res.status(404).json({ message: 'Receiver not found' });
+      }
 
-    // Find the listing by ID
-    const listing = await Item.findByPk(listing_id);
-    if (!listing) {
-      return res.status(404).json({ message: 'Listing not found' });
-    }
+      const listing = await Item.findByPk(listing_id, {
+          include: [{ model: ItemImage, as: 'images' }] // Include ItemImage when fetching the listing
+      });
+      if (!listing) {
+          return res.status(404).json({ message: 'Listing not found' });
+      }
 
-    // Find or create a chat room for the two users and the specific listing
-    const [chatRoom] = await ChatRoom.findOrCreate({
-      where: {
-        [Op.and]: [
-          { listing_id },
-          {
-            [Op.or]: [
-              { user1_id: req.user.userID, user2_id: receiver_id },
-              { user1_id: receiver_id, user2_id: req.user.userID },
-            ],
+      const [chatRoom] = await ChatRoom.findOrCreate({
+          where: {
+              [Op.and]: [
+                  { listing_id },
+                  {
+                      [Op.or]: [
+                          { user1_id: req.user.userID, user2_id: receiver_id },
+                          { user1_id: receiver_id, user2_id: req.user.userID },
+                      ],
+                  },
+              ],
           },
-        ],
-      },
-      defaults: {
-        user1_id: req.user.userID,
-        user2_id: receiver_id,
-        listing_id,
-      },
-    });
+          defaults: {
+              user1_id: req.user.userID,
+              user2_id: receiver_id,
+              listing_id,
+          },
+      });
 
-    res.status(201).json({ message: 'Chat room created successfully', chatRoom });
+      res.status(201).json({ message: 'Chat room created successfully', chatRoom });
   } catch (error) {
-    console.error('Error creating chat room:', error);
-    res.status(400).json({ message: error.message });
+      console.error('Error creating chat room:', error);
+      res.status(400).json({ message: error.message });
   }
 });
 
 // POST / API to send a message
 router.post('/', validateToken, async (req, res) => {
   try {
-    const { content, receiver_id, listing_id } = await messageSchema.validateAsync(req.body);
+    const { content, receiver_id, listing_id, type } = await messageSchema.validateAsync(req.body);
 
-    // Find the receiver user by ID
     const receiver = await User.findByPk(receiver_id);
     if (!receiver) {
       return res.status(404).json({ message: 'Receiver not found' });
     }
 
-    // Find the listing by ID
-    const listing = await Item.findByPk(listing_id);
+    const listing = await Item.findByPk(listing_id, {
+      include: [{ model: ItemImage, as: 'images' }] // Include ItemImage when fetching the listing
+    });
     if (!listing) {
       return res.status(404).json({ message: 'Listing not found' });
     }
 
-    // Find the chat room for the two users and the specific listing
     const chatRoom = await ChatRoom.findOne({
       where: {
         listing_id,
@@ -92,49 +90,21 @@ router.post('/', validateToken, async (req, res) => {
       return res.status(404).json({ message: 'Chat room not found' });
     }
 
-    // Create a new message
     const newMessage = await Message.create({
       content,
       sender_id: req.user.userID,
       receiver_id,
       room_id: chatRoom.room_id,
+      type: type || 'text', // Default to 'text' if type is not provided
     });
 
-    // Emit event via Socket.IO
-    const room = chatRoom.room_id;
     const io = req.app.get('socketio');
-    io.to(room).emit('receive_message', newMessage);
+    io.to(chatRoom.room_id).emit('receive_message', newMessage);
 
-    res.status(201).json({ message: 'Message sent successfully', newMessage });
+    return res.status(201).json({ message: 'Message sent successfully', newMessage });
   } catch (error) {
     console.error('Error creating message:', error);
-    res.status(400).json({ message: error.message });
-  }
-});
-
-// DELETE /:id API to delete a message
-router.delete('/:id', validateToken, async (req, res) => {
-  try {
-    const message = await Message.findByPk(req.params.id);
-    if (!message) {
-      return res.status(404).json({ message: 'Message not found' });
-    }
-
-    // Check if the user deleting the message is the sender
-    if (message.sender_id !== req.user.userID) {
-      return res.status(403).json({ message: 'Not authorized to delete this message' });
-    }
-
-    await message.destroy();
-
-    // Emit event via Socket.IO
-    const io = req.app.get('socketio');
-    io.to(message.room_id).emit('delete_message', { id: message.id });
-
-    res.status(204).end(); // Respond with no content
-  } catch (error) {
-    console.error('Error deleting message:', error);
-    res.status(500).json({ message: error.message });
+    return res.status(400).json({ message: error.message });
   }
 });
 
@@ -148,7 +118,6 @@ router.put('/:id', validateToken, async (req, res) => {
       return res.status(404).json({ message: 'Message not found' });
     }
 
-    // Check if the user updating the message is the sender
     if (message.sender_id !== req.user.userID) {
       return res.status(403).json({ message: 'Not authorized to update this message' });
     }
@@ -156,14 +125,37 @@ router.put('/:id', validateToken, async (req, res) => {
     message.content = content;
     await message.save();
 
-    // Emit event via Socket.IO
     const io = req.app.get('socketio');
     io.to(message.room_id).emit('update_message', message);
 
-    res.status(200).json({ message: 'Message updated successfully', updatedMessage: message });
+    return res.status(200).json({ message: 'Message updated successfully', updatedMessage: message });
   } catch (error) {
     console.error('Error updating message:', error);
-    res.status(400).json({ message: error.message });
+    return res.status(400).json({ message: error.message });
+  }
+});
+
+// DELETE /:id API to delete a message
+router.delete('/:id', validateToken, async (req, res) => {
+  try {
+    const message = await Message.findByPk(req.params.id);
+    if (!message) {
+      return res.status(404).json({ message: 'Message not found' });
+    }
+
+    if (message.sender_id !== req.user.userID) {
+      return res.status(403).json({ message: 'Not authorized to delete this message' });
+    }
+
+    await message.destroy();
+
+    const io = req.app.get('socketio');
+    io.to(message.room_id).emit('delete_message', { id: message.id });
+
+    return res.status(204).end();
+  } catch (error) {
+    console.error('Error deleting message:', error);
+    return res.status(500).json({ message: error.message });
   }
 });
 
@@ -184,13 +176,12 @@ router.get('/', validateToken, async (req, res) => {
           attributes: ['userID', 'username'],
         },
         {
-          model: User,
-          as: 'user2',
-          attributes: ['userID', 'username'],
+          model: User, as: 'user2', attributes: ['userID', 'username'],
         },
         {
           model: Item,
-          attributes: ['listing_id', 'name', 'price', 'image'],
+          attributes: ['listing_id', 'name', 'price'],
+          include: [{ model: ItemImage, as: 'images' }]
         },
         {
           model: Message,
@@ -199,6 +190,10 @@ router.get('/', validateToken, async (req, res) => {
             { model: User, as: 'receiver', attributes: ['userID', 'username'] },
           ],
         },
+        {
+          model: Order,
+          attributes: ['orderid', 'offerAmount', 'offerStatus', 'status', 'renterId', 'renteeId'],
+        }
       ],
       order: [['created_at', 'DESC']],
     });
@@ -226,7 +221,15 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
         },
         { model: User, as: 'user1', attributes: ['userID', 'username'] },
         { model: User, as: 'user2', attributes: ['userID', 'username'] },
-        { model: Item, attributes: ['listing_id', 'name', 'price', 'image'] },
+        {
+          model: Item,
+          attributes: ['listing_id', 'name', 'price'],
+          include: [{ model: ItemImage, as: 'images' }]
+        },
+        {
+          model: Order,
+          attributes: ['orderid', 'offerAmount', 'offerStatus', 'status', 'renterId', 'renteeId'],
+        }
       ],
       order: [[{ model: Message }, 'createdAt', 'ASC']],
     });
@@ -238,6 +241,38 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
     res.json(chatRoom);
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message });
+  }
+});
+
+// Add a new route for fetching profile pictures
+router.post('/profile-picture', async (req, res) => {
+  try {
+    const { userID } = req.body;
+
+    if (!userID) {
+      return res.status(400).json({ message: 'User ID is required' });
+    }
+
+    const userDetails = await UserDetails.findByPk(userID);
+    const user = await User.findOne({ where: { userID } });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    let profilePicBase64 = null;
+    if (userDetails && userDetails.profilePic) {
+      profilePicBase64 = `data:image/png;base64,${userDetails.profilePic.toString('base64')}`;
+    }
+
+    res.json({
+      userID: user.userID,
+      username: user.username,
+      profilePic: profilePicBase64,
+    });
+  } catch (err) {
+    console.error('Error fetching user profile picture:', err);
+    res.status(500).json({ message: err.message });
   }
 });
 

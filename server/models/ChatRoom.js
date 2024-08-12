@@ -1,4 +1,3 @@
-// ChatRoom.js
 module.exports = (sequelize, DataTypes) => {
     const ChatRoom = sequelize.define("ChatRoom", {
         room_id: {
@@ -8,27 +7,30 @@ module.exports = (sequelize, DataTypes) => {
         },
         user1_id: {
             type: DataTypes.INTEGER,
-            allowNull: false,
+            allowNull: true,  // Allow user1_id to be null
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'SET NULL'  // Set user1_id to null when the user is deleted
         },
         user2_id: {
             type: DataTypes.INTEGER,
-            allowNull: false,
+            allowNull: true,  // Allow user2_id to be null
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'SET NULL'  // Set user2_id to null when the user is deleted
         },
         listing_id: {
             type: DataTypes.UUID,
-            allowNull: false,
+            allowNull: true,
             references: {
                 model: 'Items',
                 key: 'listing_id'
-            }
+            },
+            onDelete: 'SET NULL'  // Set listing_id to null when the item is deleted
         },
         created_at: {
             type: DataTypes.DATE,
@@ -44,6 +46,7 @@ module.exports = (sequelize, DataTypes) => {
         ChatRoom.belongsTo(models.User, { as: 'user2', foreignKey: 'user2_id' });
         ChatRoom.belongsTo(models.Item, { foreignKey: 'listing_id' });
         ChatRoom.hasMany(models.Message, { foreignKey: 'room_id' });
+        ChatRoom.hasMany(models.Order, { foreignKey: 'room_id', onDelete: 'CASCADE' }); // Added association with Order
     };
 
     return ChatRoom;

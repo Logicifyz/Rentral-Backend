@@ -11,12 +11,8 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: false,
       },
-      reviewerID: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-      },
-      revieweeID: {
-        type: DataTypes.INTEGER,
+      title: {
+        type: DataTypes.STRING(100),
         allowNull: false,
       },
       rating: {
@@ -41,6 +37,10 @@ module.exports = (sequelize, DataTypes) => {
       image: {
         type: DataTypes.BLOB("long"),
         allowNull: true,
+      },
+      isFromRenter: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
       }
     },
     {
@@ -48,21 +48,12 @@ module.exports = (sequelize, DataTypes) => {
       timestamps: false,
     }
   );
-
   Reviews.associate = (models) => {
     Reviews.belongsTo(models.Order, {
       foreignKey: 'orderID',
-      as: 'order'
-    });
-    Reviews.belongsTo(models.User, {
-      foreignKey: 'reviewerID',
-      as: 'reviewer'
-    });
-    Reviews.belongsTo(models.User, {
-      foreignKey: 'revieweeID',
-      as: 'reviewee'
+      as: 'order',
+      onDelete: 'CASCADE',
     });
   };
-
   return Reviews;
 };

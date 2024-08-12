@@ -1,4 +1,3 @@
-// Message.js
 module.exports = (sequelize, DataTypes) => {
     const Message = sequelize.define("Message", {
         content: {
@@ -7,11 +6,12 @@ module.exports = (sequelize, DataTypes) => {
         },
         sender_id: {
             type: DataTypes.INTEGER,
-            allowNull: false,
+            allowNull: true,
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'SET NULL'
         },
         receiver_id: {
             type: DataTypes.INTEGER,
@@ -19,7 +19,8 @@ module.exports = (sequelize, DataTypes) => {
             references: {
                 model: 'Users',
                 key: 'userID'
-            }
+            },
+            onDelete: 'SET NULL'
         },
         room_id: {
             type: DataTypes.INTEGER,
@@ -32,6 +33,10 @@ module.exports = (sequelize, DataTypes) => {
         status: {
             type: DataTypes.ENUM('sent', 'delivered', 'read'),
             defaultValue: 'sent'
+        },
+        type: {
+            type: DataTypes.ENUM('text', 'offer'),
+            defaultValue: 'text'  // Default to 'text' for normal messages
         }
     }, {
         tableName: 'Messages',
