@@ -115,7 +115,7 @@ router.post("/login", async (req, res) => {
         activation: user.activation,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "20s" }
+      { expiresIn: "1h" }
     );
 
     // Create session
