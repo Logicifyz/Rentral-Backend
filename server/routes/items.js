@@ -99,7 +99,6 @@ router.post('/itemOwner', async (req, res) => {
 
 
 
-
 // POST a new item
 router.post('/', upload.single('image'), validateToken, async (req, res) => {
   try {
