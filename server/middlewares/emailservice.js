@@ -92,9 +92,31 @@ const sendReportResolvedEmail = async (user, report) => {
     await transporter.sendMail(mailOptions);
 };
 
+const sendRedemptionEmail = async (user, reward) => {
+    const voucherCode = crypto.randomBytes(6).toString('hex').toUpperCase(); // Generate a random voucher code
+
+    const transporter = nodemailer.createTransport({
+        service: 'Gmail',
+        auth: {
+            user: process.env.EMAIL,
+            pass: process.env.EMAIL_PASSWORD
+        }
+    });
+
+    const mailOptions = {
+        from: process.env.EMAIL,
+        to: user.email,
+        subject: 'Reward Redemption Confirmation',
+        text: `Dear Valud Customer of Rentral,\n\nCongratulations! You have successfully redeemed the reward: ${reward.name}.\n\nYour voucher code is: ${voucherCode}\n\nPlease keep this code safe as you will need it to claim your reward.\n\nThank you for choosing our service.\n\nHappy Renting!\n\nBest regards,\nRentral`
+    };
+
+    await transporter.sendMail(mailOptions);
+};
+
 module.exports = {
     sendVerificationEmail,
     sendPasswordResetEmail,
     sendReportSubmissionEmail,
-    sendReportResolvedEmail
+    sendReportResolvedEmail,
+    sendRedemptionEmail
 };

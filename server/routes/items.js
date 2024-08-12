@@ -116,7 +116,21 @@ router.post('/', upload.array('images', 5), validateToken, async (req, res) => {
       );
       await Promise.all(imagePromises);
     }
+    
+     // Credit points to the user for posting an item
+      const pointsToCredit = 20; // Example: 20 points per item posted
+      const userDetails = await UserDetails.findOne({ where: { userID } });
 
+      if (!userDetails) {
+          return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Update user's points
+      userDetails.points += pointsToCredit;
+      userDetails.pointsEarned += pointsToCredit; // Add to pointsEarned
+      userDetails.updateTier(); // Update tier based on new points total
+      await userDetails.save();
+    
     res.status(201).json(newItem);
   } catch (err) {
     console.error('Error adding item:', err);

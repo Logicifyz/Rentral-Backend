@@ -9,6 +9,10 @@ const { sequelize } = require('./models');
 const itemRoutes = require('./routes/items');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
+const webSocketAuth = require('./middlewares/websocketauth');
+
+// Importing Routes
+const itemRoutes = require('./routes/items');
 const userRouter = require('./routes/user');
 const messageRouter = require('./routes/message');
 const passwordResetRouter = require('./routes/passwordreset');
@@ -18,11 +22,15 @@ const reportRouter = require('./routes/report');
 const orderRouter = require('./routes/order');
 const verificationRouter = require('./routes/verification');
 const profileRouter = require('./routes/userprofile');
-const webSocketAuth = require('./middlewares/websocketauth');
 const reviewsRouter = require('./routes/reviews');
+const rewardRouter = require('./routes/reward'); // Reward Router
+const { AsyncLocalStorage } = require('async_hooks');
+const webSocketAuth = require('./middlewares/websocketauth');
 const followRouter = require('./routes/follow');
 const contactRouter = require('./routes/contactus');
 
+
+// Initialize Express App
 const app = express();
 const server = createServer(app);
 const io = new Server(server, {
@@ -33,11 +41,13 @@ const io = new Server(server, {
   },
 });
 
+// Middleware Setup
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 
 const port = process.env.APP_PORT || 3001;
 
@@ -55,12 +65,15 @@ app.use('/api', verificationRouter);
 app.use('/api', passwordResetRouter);
 app.use('/api', changePasswordRouter);
 app.use('/api', fileUploadRouter);
-app.use('/api/messages', messageRouter); // Ensure this route is correctly set
+app.use('/api/messages', messageRouter);
 app.use('/report', reportRouter);
 app.use('/orders', orderRouter);  // ONLY changed this line to include '/api' prefix for orders
 app.use('/items', itemRoutes);
-app.use('/user', userRouter); // Consider removing this as it's already included above
 app.use('/reviews', reviewsRouter);
+
+app.use('/reward', rewardRouter);
+
+// WebSocket Setup
 app.use('/api', followRouter)
 
 const onlineUsers = new Map();
@@ -108,11 +121,13 @@ io.use(webSocketAuth).on('connection', (socket) => {
 
 app.set('socketio', io);
 
+// Sync Database and Start Server
 async function syncDatabaseAndStartServer() {
   try {
     await db.sequelize.sync({ alter: true });
     console.log('Database synchronized successfully');
 
+    const port = process.env.APP_PORT || 3001;
     server.listen(port, () => {
       console.log(`Server running on http://localhost:${port}`);
     });
@@ -120,6 +135,7 @@ async function syncDatabaseAndStartServer() {
     console.error('Unable to synchronize the database:', err);
   }
 }
+
 syncDatabaseAndStartServer();
 
 module.exports = app;

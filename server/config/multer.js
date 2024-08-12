@@ -9,15 +9,6 @@ const storage = multer.diskStorage({
   }
 });
 
-// Initialize upload
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 1000000 }, // Limit file size to 1MB
-  fileFilter: (req, file, cb) => {
-    checkFileType(file, cb);
-  }
-}).single('image');
-
 // Check file type
 function checkFileType(file, cb) {
   // Allowed ext
@@ -33,5 +24,14 @@ function checkFileType(file, cb) {
     cb('Error: Images Only!');
   }
 }
+
+// Initialize upload
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 1000000 }, // Limit file size to 1MB
+  fileFilter: (req, file, cb) => {
+    checkFileType(file, cb);
+  }
+});
 
 module.exports = upload;
