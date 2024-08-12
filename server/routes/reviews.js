@@ -130,7 +130,7 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
           attributes: ['userID', 'username'],
           include: [{ model: UserDetails, as: 'details', attributes: ['profilePic'] }]
         },
-        { model: Item, as: 'Item', attributes: ['name'] }
+        { model: Item, as: 'item', attributes: ['name'] } // Use correct alias 'item'
       ]
     });
 
@@ -164,7 +164,7 @@ router.post('/', upload.single('image'), validateToken, async (req, res) => {
       revieweeUsername: isFromRenter ? order.rentee.username : order.renter.username,
       reviewerProfilePic: bufferToBase64(isFromRenter ? order.renter.details?.profilePic : order.rentee.details?.profilePic),
       revieweeProfilePic: bufferToBase64(isFromRenter ? order.rentee.details?.profilePic : order.renter.details?.profilePic),
-      itemName: order.Item.name,
+      itemName: order.item.name, // Access item name correctly
     };
 
     res.status(201).json({ success: true, data: reviewWithDetails });

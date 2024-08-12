@@ -51,7 +51,8 @@ module.exports = (sequelize, DataTypes) => {
   Reviews.associate = (models) => {
     Reviews.belongsTo(models.Order, {
       foreignKey: 'orderID',
-      as: 'order'
+      as: 'order',
+      onDelete: 'CASCADE',
     });
   };
   return Reviews;

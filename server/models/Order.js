@@ -49,7 +49,7 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             defaultValue: 'pending',
         },
-          offerAmount: { // New field to store the offer amount
+          offerAmount: { 
               type: DataTypes.DECIMAL(10, 2),
               allowNull: true,
           },
