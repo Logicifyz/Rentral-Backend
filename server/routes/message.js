@@ -1,5 +1,5 @@
 const express = require('express');
-const { Message, User, ChatRoom, Item, ItemImage, Order } = require('../models'); // Ensure ItemImage and Order are imported
+const { Message, User, ChatRoom, Item, ItemImage, Order, UserDetails } = require('../models'); // Ensure ItemImage and Order are imported
 const { Op } = require('sequelize');
 const router = express.Router();
 const { validateToken } = require('../middlewares/auth');
@@ -241,6 +241,38 @@ router.get('/conversation/:chatRoomId', validateToken, async (req, res) => {
     res.json(chatRoom);
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve conversation', details: error.message });
+  }
+});
+
+// Add a new route for fetching profile pictures
+router.post('/profile-picture', async (req, res) => {
+  try {
+    const { userID } = req.body;
+
+    if (!userID) {
+      return res.status(400).json({ message: 'User ID is required' });
+    }
+
+    const userDetails = await UserDetails.findByPk(userID);
+    const user = await User.findOne({ where: { userID } });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    let profilePicBase64 = null;
+    if (userDetails && userDetails.profilePic) {
+      profilePicBase64 = `data:image/png;base64,${userDetails.profilePic.toString('base64')}`;
+    }
+
+    res.json({
+      userID: user.userID,
+      username: user.username,
+      profilePic: profilePicBase64,
+    });
+  } catch (err) {
+    console.error('Error fetching user profile picture:', err);
+    res.status(500).json({ message: err.message });
   }
 });
 
